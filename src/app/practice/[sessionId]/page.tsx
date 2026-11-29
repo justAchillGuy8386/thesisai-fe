@@ -683,7 +683,13 @@ function PracticeRoomContent() {
 
               {isOutlineOpen && (
                 <div className="p-5 border-t border-[#E0D9CE] bg-white text-xs sm:text-sm text-[#443E37] leading-relaxed whitespace-pre-line animate-in fade-in duration-150">
-                  {currentQ.expected_answer_outline}
+                  {currentQ.expected_answer_outline?.trim() ? (
+                    currentQ.expected_answer_outline
+                  ) : (
+                    <span className="italic text-[#706B63]">
+                      Câu hỏi này chưa có dàn ý gợi ý sẵn. Hãy trả lời trực tiếp dựa trên luận điểm và dẫn chứng trong tài liệu đồ án của bạn.
+                    </span>
+                  )}
                 </div>
               )}
             </div>
