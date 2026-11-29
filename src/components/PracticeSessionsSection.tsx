@@ -7,10 +7,8 @@ import {
   Sparkles,
   Play,
   CheckCircle2,
-  Clock,
   ArrowRight,
   Loader2,
-  RotateCcw,
   Calendar,
   Layers,
   HelpCircle,
@@ -20,7 +18,9 @@ import { toast } from "sonner";
 import {
   practiceService,
   PracticeSessionListItem,
+  ProjectProgressCurveResponse,
 } from "@/services/practiceService";
+import LearningProgressChart from "@/components/practice/LearningProgressChart";
 
 interface PracticeSessionsSectionProps {
   projectId: number;
@@ -33,26 +33,49 @@ export default function PracticeSessionsSection({
 }: PracticeSessionsSectionProps) {
   const router = useRouter();
   const [sessions, setSessions] = useState<PracticeSessionListItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [progressCurve, setProgressCurve] =
+    useState<ProjectProgressCurveResponse | null>(null);
+  const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  const fetchSessions = async () => {
-    setIsLoading(true);
-    try {
-      const data = await practiceService.listPracticeSessions(projectId);
-      setSessions(data);
-    } catch (err: any) {
-      // Don't show toast if simply empty
-      setSessions([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const isLoading = Boolean(projectId) && loadedProjectId !== projectId;
 
   useEffect(() => {
-    if (projectId) {
-      fetchSessions();
-    }
+    if (!projectId) return;
+    let cancelled = false;
+
+    const loadData = async () => {
+      try {
+        const [sessionsRes, curveRes] = await Promise.allSettled([
+          practiceService.listPracticeSessions(projectId),
+          practiceService.getProjectProgressCurve(projectId),
+        ]);
+
+        if (cancelled) return;
+
+        if (sessionsRes.status === "fulfilled") {
+          setSessions(sessionsRes.value);
+        } else {
+          setSessions([]);
+        }
+
+        if (curveRes.status === "fulfilled") {
+          setProgressCurve(curveRes.value);
+        } else {
+          setProgressCurve(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadedProjectId(projectId);
+        }
+      }
+    };
+
+    void loadData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [projectId]);
 
   const handleCreateSession = async () => {
@@ -77,11 +100,13 @@ export default function PracticeSessionsSection({
       );
       // Navigate to the practice room
       router.push(`/practice/${newSession.id}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.dismiss(toastId);
-      toast.error(
-        err.message || "Không thể khởi tạo phiên luyện tập. Vui lòng thử lại sau ít phút."
-      );
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Không thể khởi tạo phiên luyện tập. Vui lòng thử lại sau ít phút.";
+      toast.error(message);
     } finally {
       setIsCreating(false);
     }
@@ -166,7 +191,9 @@ export default function PracticeSessionsSection({
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <>
+            <LearningProgressChart curve={progressCurve} />
+            <div className="space-y-3">
             {sessions.map((s) => {
               const isPartialFailed = s.status === "partial_failed";
               const isCompleted = s.status === "completed";
@@ -259,7 +286,8 @@ export default function PracticeSessionsSection({
                 </div>
               );
             })}
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>
