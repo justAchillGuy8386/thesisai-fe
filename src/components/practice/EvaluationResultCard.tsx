@@ -25,6 +25,7 @@ import {
   AnswerEvaluationResponse,
   practiceService,
 } from "@/services/practiceService";
+import { AuthenticatedAudioPlayer } from "@/components/practice/AuthenticatedAudioPlayer";
 
 interface EvaluationResultCardProps {
   sessionId: number;
@@ -366,7 +367,7 @@ export function EvaluationResultCard({
         {/* Audio Player if still active */}
         {answer.audio_status === "active" && answer.audio_url && (
           <div className="pt-1 pb-2">
-            <audio controls src={answer.audio_url} className="w-full h-8 accent-[#D97757]" />
+            <AuthenticatedAudioPlayer audioUrl={answer.audio_url} />
           </div>
         )}
 

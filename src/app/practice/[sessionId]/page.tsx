@@ -327,8 +327,9 @@ function PracticeRoomContent() {
           "Phiên đã kết thúc ở trạng thái Hoàn tất một phần do có câu trả lời xử lý lỗi."
         );
       } else {
-        toast.success("Đã hoàn thành phiên luyện tập bảo vệ!");
+        toast.success("Đã hoàn thành phiên luyện tập bảo vệ! Đang mở báo cáo kết quả...");
       }
+      router.push(`/practice/${session.id}/report`);
     } catch (err: any) {
       toast.error(err.message || "Không thể cập nhật trạng thái phiên.");
     } finally {
@@ -459,7 +460,15 @@ function PracticeRoomContent() {
         </div>
 
         <div className="flex items-center gap-3">
-          {!isCompleted && (
+          {isCompleted ? (
+            <Link
+              href={`/practice/${session.id}/report`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-xs font-medium text-white transition-colors shadow-xs"
+            >
+              <span>Xem Báo cáo Tổng kết</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          ) : (
             <button
               onClick={handleCompleteSession}
               disabled={isUpdatingStatus}

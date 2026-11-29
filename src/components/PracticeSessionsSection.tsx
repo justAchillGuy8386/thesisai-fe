@@ -245,7 +245,11 @@ export default function PracticeSessionsSection({
 
                   <div className="flex items-center justify-end sm:shrink-0">
                     <button
-                      onClick={() => router.push(`/practice/${s.id}`)}
+                      onClick={() =>
+                        router.push(
+                          isFinished ? `/practice/${s.id}/report` : `/practice/${s.id}`
+                        )
+                      }
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#DDD5C9] hover:bg-[#FAF7F2] hover:border-[#D97757] text-[#1F1E1D] text-xs sm:text-sm font-medium transition-all cursor-pointer group shadow-2xs"
                     >
                       <span>{isFinished ? "Xem lại kết quả" : "Vào phòng luyện tập"}</span>
