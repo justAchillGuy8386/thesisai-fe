@@ -22,14 +22,34 @@ import {
   Sparkles,
   Mic,
   RefreshCw,
+  MessageSquare,
+  Save,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 import {
   practiceService,
   SessionReportResponse,
   ReportQuestionItem,
 } from "@/services/practiceService";
+import { lecturerService } from "@/services/lecturerService";
 import { AuthenticatedAudioPlayer } from "@/components/practice/AuthenticatedAudioPlayer";
+
+function formatShortDateTime(dateStr: string | null | undefined): string {
+  if (!dateStr) return "";
+  try {
+    return new Date(dateStr).toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
 
 function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
@@ -81,12 +101,14 @@ function getDifficultyBadge(difficulty: string) {
 interface QuestionReportCardProps {
   sessionId: number;
   item: ReportQuestionItem;
+  readOnly?: boolean;
   onAudioPurged: () => void;
 }
 
 function QuestionReportCard({
   sessionId,
   item,
+  readOnly = false,
   onAudioPurged,
 }: QuestionReportCardProps) {
   const [showCitations, setShowCitations] = useState(false);
@@ -118,8 +140,10 @@ function QuestionReportCard({
       await practiceService.purgeAnswerAudio(sessionId, item.question_id);
       toast.success(`Đã tiêu hủy file âm thanh Câu #${item.order_index}.`);
       onAudioPurged();
-    } catch (err: any) {
-      toast.error(err.message || "Không thể tiêu hủy tệp âm thanh.");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể tiêu hủy tệp âm thanh."
+      );
     } finally {
       setIsPurging(false);
     }
@@ -194,13 +218,15 @@ function QuestionReportCard({
               </p>
             </div>
           </div>
-          <Link
-            href={`/practice/${sessionId}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-medium shrink-0 self-start sm:self-auto"
-          >
-            <Mic className="w-3.5 h-3.5" />
-            <span>Mở phòng luyện tập</span>
-          </Link>
+          {!readOnly && (
+            <Link
+              href={`/practice/${sessionId}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-medium shrink-0 self-start sm:self-auto"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>Mở phòng luyện tập</span>
+            </Link>
+          )}
         </div>
       )}
 
@@ -253,19 +279,21 @@ function QuestionReportCard({
               </div>
 
               {item.audio_status === "active" && item.audio_url ? (
-                <button
-                  type="button"
-                  onClick={handlePurgeOne}
-                  disabled={isPurging}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {isPurging ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-3 h-3" />
-                  )}
-                  <span>Tiêu hủy ghi âm</span>
-                </button>
+                !readOnly ? (
+                  <button
+                    type="button"
+                    onClick={handlePurgeOne}
+                    disabled={isPurging}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {isPurging ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-3 h-3" />
+                    )}
+                    <span>Tiêu hủy ghi âm</span>
+                  </button>
+                ) : null
               ) : (
                 <span className="inline-flex items-center gap-1 text-[11px] text-[#706B63] bg-white px-2.5 py-0.5 rounded-full border border-[#DDD5C9]">
                   <ShieldCheck className="w-3 h-3 text-emerald-600" />
@@ -462,44 +490,83 @@ function QuestionReportCard({
 function SessionReportContent() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const sessionId = Number(params?.sessionId);
+  const isLecturer = user?.role === "lecturer";
 
   const [report, setReport] = useState<SessionReportResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedSessionId, setLoadedSessionId] = useState<number | null>(null);
   const [isPurgingAll, setIsPurgingAll] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "completed" | "attention">("all");
+  const [noteDraft, setNoteDraft] = useState("");
+  const [isSavingNote, setIsSavingNote] = useState(false);
+
+  const isLoading = Boolean(sessionId && !isNaN(sessionId)) && loadedSessionId !== sessionId;
 
   const fetchReport = useCallback(
     async (silent = false) => {
       if (!sessionId || isNaN(sessionId)) return;
-      if (!silent) setIsLoading(true);
       try {
         const data = await practiceService.getSessionReport(sessionId);
         setReport(data);
-      } catch (err: any) {
         if (!silent) {
-          toast.error(err.message || "Không thể tải báo cáo phiên luyện tập.");
+          setNoteDraft(data.lecturer_note ?? "");
+        }
+      } catch (err: unknown) {
+        if (!silent) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : "Không thể tải báo cáo phiên luyện tập.";
+          toast.error(message);
           router.push("/dashboard");
         }
       } finally {
-        if (!silent) setIsLoading(false);
+        if (!silent) setLoadedSessionId(sessionId);
       }
     },
     [sessionId, router]
   );
 
   useEffect(() => {
-    fetchReport(false);
-  }, [fetchReport]);
+    if (!sessionId || isNaN(sessionId)) return;
+    let cancelled = false;
+
+    const loadInitial = async () => {
+      try {
+        const data = await practiceService.getSessionReport(sessionId);
+        if (cancelled) return;
+        setReport(data);
+        setNoteDraft(data.lecturer_note ?? "");
+      } catch (err: unknown) {
+        if (cancelled) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Không thể tải báo cáo phiên luyện tập.";
+        toast.error(message);
+        router.push("/dashboard");
+      } finally {
+        if (!cancelled) setLoadedSessionId(sessionId);
+      }
+    };
+
+    void loadInitial();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId, router]);
+
+  const pendingCount = report?.pending_count ?? 0;
 
   // Auto-refresh quietly while any background job in the session is still running
   useEffect(() => {
-    if (!report || report.pending_count === 0) return;
+    if (pendingCount === 0) return;
     const timer = setInterval(() => {
-      fetchReport(true);
+      void fetchReport(true);
     }, 4000);
     return () => clearInterval(timer);
-  }, [report?.pending_count, fetchReport]);
+  }, [pendingCount, fetchReport]);
 
   const handlePurgeAllAudio = async () => {
     if (!report || report.active_audio_count === 0) return;
@@ -516,10 +583,41 @@ function SessionReportContent() {
       const res = await practiceService.purgeSessionAllAudio(report.session_id);
       toast.success(res.message);
       await fetchReport(true);
-    } catch (err: any) {
-      toast.error(err.message || "Không thể tiêu hủy tệp âm thanh.");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể tiêu hủy tệp âm thanh."
+      );
     } finally {
       setIsPurgingAll(false);
+    }
+  };
+
+  const handleSaveLecturerNote = async (clearNote = false) => {
+    if (!report) return;
+    const payloadNote = clearNote ? null : noteDraft;
+    setIsSavingNote(true);
+    try {
+      const res = await lecturerService.saveSessionNote(
+        report.session_id,
+        payloadNote
+      );
+      setReport((prev) =>
+        prev
+          ? {
+              ...prev,
+              lecturer_note: res.lecturer_note ?? null,
+              lecturer_note_updated_at: res.lecturer_note_updated_at ?? null,
+            }
+          : prev
+      );
+      setNoteDraft(res.lecturer_note ?? "");
+      toast.success(res.message);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể lưu ghi chú giảng viên."
+      );
+    } finally {
+      setIsSavingNote(false);
     }
   };
 
@@ -566,9 +664,9 @@ function SessionReportContent() {
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#EAE4D9] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            href="/dashboard"
+            href={isLecturer ? `/lecturer/projects/${report.project_id}` : "/dashboard"}
             className="w-9 h-9 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] flex items-center justify-center text-[#5C564E] transition-colors shrink-0"
-            title="Quay lại Bảng điều khiển"
+            title={isLecturer ? "Quay lại hồ sơ sinh viên" : "Quay lại Bảng điều khiển"}
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -593,17 +691,31 @@ function SessionReportContent() {
                   : "Đang thực hiện"}
               </span>
             </div>
-            <p className="text-xs text-[#706B63] mt-1 truncate">{report.project_title}</p>
+            <p className="text-xs text-[#706B63] mt-1 truncate">
+              {isLecturer && report.student_name
+                ? `Sinh viên: ${report.student_name} • ${report.project_title}`
+                : report.project_title}
+            </p>
           </div>
         </div>
 
-        <Link
-          href={`/practice/${report.session_id}`}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors shrink-0"
-        >
-          <Mic className="w-3.5 h-3.5 text-[#D97757]" />
-          <span>Về phòng luyện tập</span>
-        </Link>
+        {isLecturer ? (
+          <Link
+            href={`/lecturer/projects/${report.project_id}`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors shrink-0"
+          >
+            <User className="w-3.5 h-3.5 text-[#D97757]" />
+            <span>Về hồ sơ sinh viên</span>
+          </Link>
+        ) : (
+          <Link
+            href={`/practice/${report.session_id}`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors shrink-0"
+          >
+            <Mic className="w-3.5 h-3.5 text-[#D97757]" />
+            <span>Về phòng luyện tập</span>
+          </Link>
+        )}
       </header>
 
       {/* 2-Column Split Workspace: Left (8/12) = Per-question details | Right (4/12 sticky) = Overall Session Summary */}
@@ -660,6 +772,7 @@ function SessionReportContent() {
                 key={q.question_id}
                 sessionId={report.session_id}
                 item={q}
+                readOnly={isLecturer}
                 onAudioPurged={() => fetchReport(true)}
               />
             ))}
@@ -837,9 +950,86 @@ function SessionReportContent() {
             </div>
           </div>
 
+          {/* Lecturer Quick Feedback Note (Editable for Lecturer, Read-only for Student when present) */}
+          {isLecturer ? (
+            <div className="pt-4 border-t border-[#F0EBE1] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D97757] uppercase tracking-wider">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Ghi chú của Giảng viên</span>
+                </span>
+                {report.lecturer_note_updated_at && (
+                  <span className="text-[10px] text-[#706B63]">
+                    {formatShortDateTime(report.lecturer_note_updated_at)}
+                  </span>
+                )}
+              </div>
+
+              <textarea
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                rows={3}
+                maxLength={2000}
+                placeholder="Nhập nhận xét ngắn hoặc dặn dò cho sinh viên về phiên luyện tập này..."
+                className="w-full rounded-2xl border border-[#DDD5C9] bg-[#FAF8F5] focus:bg-white focus:border-[#D97757] focus:outline-none p-3 text-xs sm:text-sm text-[#1F1E1D] leading-relaxed resize-y"
+              />
+
+              <div className="flex items-center justify-between gap-2">
+                {report.lecturer_note ? (
+                  <button
+                    type="button"
+                    disabled={isSavingNote}
+                    onClick={() => handleSaveLecturerNote(true)}
+                    className="text-xs text-[#706B63] hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Xóa ghi chú
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                <button
+                  type="button"
+                  disabled={
+                    isSavingNote ||
+                    noteDraft.trim() === (report.lecturer_note ?? "").trim()
+                  }
+                  onClick={() => handleSaveLecturerNote(false)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingNote ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  <span>Lưu ghi chú</span>
+                </button>
+              </div>
+            </div>
+          ) : report.lecturer_note ? (
+            <div className="pt-4 border-t border-[#F0EBE1]">
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#D97757]/30 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D97757] uppercase tracking-wider">
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Nhận xét của Giảng viên</span>
+                  </span>
+                  {report.lecturer_note_updated_at && (
+                    <span className="text-[10px] text-[#706B63]">
+                      {formatShortDateTime(report.lecturer_note_updated_at)}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs sm:text-sm text-[#3E3832] leading-relaxed whitespace-pre-line">
+                  {report.lecturer_note}
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           {/* Privacy Action & Disclaimer */}
           <div className="pt-4 border-t border-[#F0EBE1] space-y-3">
-            {report.active_audio_count > 0 ? (
+            {!isLecturer && report.active_audio_count > 0 ? (
               <button
                 type="button"
                 onClick={handlePurgeAllAudio}
@@ -853,7 +1043,7 @@ function SessionReportContent() {
                 )}
                 <span>Tiêu hủy toàn bộ ghi âm ({report.active_audio_count})</span>
               </button>
-            ) : report.answered_count > 0 ? (
+            ) : report.active_audio_count === 0 && report.answered_count > 0 ? (
               <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>Toàn bộ file ghi âm đã tiêu hủy an toàn</span>

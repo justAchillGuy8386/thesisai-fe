@@ -13,6 +13,7 @@ import {
   Layers,
   HelpCircle,
   AlertCircle,
+  MessageSquare,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -252,6 +253,12 @@ export default function PracticeSessionsSection({
                             ? "Đã hoàn thành"
                             : "Đang thực hiện"}
                         </span>
+                        {s.has_lecturer_note && (
+                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-[#D97757]/10 text-[#C86B4D] font-medium">
+                            <MessageSquare className="w-3 h-3" />
+                            <span>Có nhận xét GV</span>
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-4 mt-2 text-xs text-[#706B63] flex-wrap">
