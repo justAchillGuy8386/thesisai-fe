@@ -32,6 +32,7 @@ export interface PracticeSessionListItem {
   knowledge_profile_version: number;
   total_questions: number;
   answered_questions: number;
+  has_lecturer_note?: boolean;
   started_at: string;
   ended_at?: string | null;
 }
@@ -216,11 +217,15 @@ export interface SessionReportResponse {
   project_id: number;
   project_title: string;
   project_topic?: string | null;
+  student_name?: string | null;
+  student_email?: string | null;
   mode: string;
   status: "in_progress" | "completed" | "partial_failed" | "cancelled" | string;
   knowledge_profile_version: number;
   started_at: string;
   ended_at?: string | null;
+  lecturer_note?: string | null;
+  lecturer_note_updated_at?: string | null;
   total_questions: number;
   answered_count: number;
   completed_count: number;

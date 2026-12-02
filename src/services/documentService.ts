@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, API_BASE_URL } from "@/lib/api";
 
 export type DocumentProcessingStatus =
   | "uploaded"
@@ -87,6 +87,50 @@ export const documentService = {
     return api.delete<{ message: string }>(
       `/projects/${projectId}/documents/${documentId}`
     );
+  },
+
+  async downloadDocument(
+    projectId: number,
+    documentId: number,
+    filename: string,
+    openInNewTab: boolean = false
+  ): Promise<void> {
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("thesisai_token")
+        : null;
+
+    const res = await fetch(
+      `${API_BASE_URL}/projects/${projectId}/documents/${documentId}/download`,
+      {
+        method: "GET",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }
+    );
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(
+        errorData.detail || "Không thể tải tệp tài liệu từ máy chủ."
+      );
+    }
+
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+
+    if (openInNewTab) {
+      window.open(objectUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      return;
+    }
+
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
   },
 };
 

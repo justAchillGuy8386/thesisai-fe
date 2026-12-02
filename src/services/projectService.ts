@@ -81,6 +81,10 @@ export const projectService = {
     return api.get<Project | null>("/projects/my-project");
   },
 
+  async getProjectById(id: number): Promise<Project> {
+    return api.get<Project>(`/projects/${id}`);
+  },
+
   async createProject(payload: ProjectCreatePayload): Promise<Project> {
     return api.post<Project>("/projects", payload);
   },

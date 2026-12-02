@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import DocumentManagerModal from "@/components/DocumentManagerModal";
 import { KnowledgeProfileSection } from "@/components/KnowledgeProfileSection";
 import PracticeSessionsSection from "@/components/PracticeSessionsSection";
+import LecturerDashboardSection from "@/components/lecturer/LecturerDashboardSection";
 import {
   projectService,
   Project,
@@ -68,15 +69,20 @@ export default function DashboardPage() {
     }
   }, [authLoading, isAuthenticated, router]);
 
-  // Load project & lecturers on mount
+  // Load project & lecturers on mount (student only; lecturer view fetches assigned projects directly)
   useEffect(() => {
     if (!isAuthenticated || !user) return;
+
+    if (user.role === "lecturer") {
+      setIsFetchingProject(false);
+      return;
+    }
 
     async function loadData() {
       setIsFetchingProject(true);
       try {
         const [projData, lecsData] = await Promise.all([
-          user?.role === "student" ? projectService.getMyProject() : Promise.resolve(null),
+          projectService.getMyProject(),
           projectService.getLecturers().catch(() => []),
         ]);
         setProject(projData);
@@ -199,26 +205,7 @@ export default function DashboardPage() {
         {/* LECTURER VIEW                                                         */}
         {/* ===================================================================== */}
         {user.role === "lecturer" ? (
-          <div className="max-w-2xl mx-auto text-center py-12">
-            <div className="w-14 h-14 rounded-2xl bg-white border border-[#E0D9CE] flex items-center justify-center text-[#D97757] mx-auto mb-5 shadow-xs">
-              <GraduationCap className="w-7 h-7" />
-            </div>
-            <h1 className="font-serif text-3xl text-[#1F1E1D] font-normal mb-3">
-              Không gian Giảng viên hướng dẫn
-            </h1>
-            <p className="text-base text-[#6F6A62] leading-relaxed mb-8">
-              Chào Thầy/Cô <span className="font-medium text-[#1F1E1D]">{user.name}</span>.
-              Hệ thống ThesisAI cho phép Thầy/Cô theo dõi tiến độ chuẩn bị đề tài, kiểm tra các lỗ hổng lý thuyết và đánh giá phản biện của các sinh viên mà Thầy/Cô hướng dẫn.
-            </p>
-            <div className="bg-white rounded-2xl border border-[#E5DFD5] p-6 text-left shadow-xs">
-              <h3 className="font-serif text-lg font-semibold text-[#1F1E1D] mb-2">
-                Danh sách đồ án được phân công
-              </h3>
-              <p className="text-sm text-[#7A756D] leading-relaxed">
-                Khi sinh viên chọn Thầy/Cô làm Giảng viên hướng dẫn trong bước khởi tạo đề tài, các đồ án và báo cáo phản xạ sẽ tự động hiển thị tại khu vực này.
-              </p>
-            </div>
-          </div>
+          <LecturerDashboardSection lecturerName={user.name} />
         ) : (
           /* ===================================================================== */
           /* STUDENT VIEW                                                          */
