@@ -7,6 +7,7 @@ import {
   ProjectProgressCurveResponse,
   ProgressCurvePoint,
 } from "@/services/practiceService";
+import { formatVnDayMonth } from "@/lib/dateUtils";
 
 interface LearningProgressChartProps {
   curve: ProjectProgressCurveResponse | null;
@@ -88,17 +89,7 @@ export default function LearningProgressChart({
     evaluatedPoints.find((p) => p.session_id === hoveredId) ??
     evaluatedPoints[evaluatedPoints.length - 1];
 
-  const formatShortDate = (iso: string) => {
-    try {
-      const d = new Date(iso);
-      return d.toLocaleDateString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-      });
-    } catch {
-      return "";
-    }
-  };
+  const formatShortDate = (iso: string) => formatVnDayMonth(iso);
 
   const delta = curve.score_delta;
   const deltaPositive = delta !== null && delta !== undefined && delta > 0;

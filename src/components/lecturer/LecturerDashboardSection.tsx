@@ -19,6 +19,7 @@ import {
   LecturerProjectsResponse,
 } from "@/services/lecturerService";
 import { STATUS_CONFIG, ProjectStatus } from "@/services/projectService";
+import { formatVnDateShort } from "@/lib/dateUtils";
 
 interface LecturerDashboardSectionProps {
   lecturerName: string;
@@ -34,16 +35,7 @@ function getScorePillClass(score: number | null | undefined): string {
 }
 
 function formatDateShort(dateStr: string | null | undefined): string {
-  if (!dateStr) return "";
-  try {
-    return new Date(dateStr).toLocaleDateString("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  } catch {
-    return "";
-  }
+  return formatVnDateShort(dateStr);
 }
 
 export default function LecturerDashboardSection({

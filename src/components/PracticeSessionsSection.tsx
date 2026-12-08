@@ -22,6 +22,7 @@ import {
   ProjectProgressCurveResponse,
 } from "@/services/practiceService";
 import LearningProgressChart from "@/components/practice/LearningProgressChart";
+import { formatVnDateTime } from "@/lib/dateUtils";
 
 interface PracticeSessionsSectionProps {
   projectId: number;
@@ -38,6 +39,7 @@ export default function PracticeSessionsSection({
     useState<ProjectProgressCurveResponse | null>(null);
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const isLoading = Boolean(projectId) && loadedProjectId !== projectId;
 
@@ -88,17 +90,26 @@ export default function PracticeSessionsSection({
     }
 
     setIsCreating(true);
-    const toastId = toast.loading("Hệ thống đang phân tích tài liệu và biên soạn 12 câu hỏi phản biện...");
+    setCreateError(null);
+    const toastId = toast.loading("Hệ thống đang phân tích tài liệu và biên soạn câu hỏi phản biện...");
     try {
+      const targetCount = 12;
       const newSession = await practiceService.createPracticeSession(
         projectId,
         "question_answer",
-        12
+        targetCount
       );
       toast.dismiss(toastId);
-      toast.success(
-        `Đã tạo thành công Phiên #${newSession.session_number ?? newSession.id} với ${newSession.questions.length} câu hỏi bảo vệ!`
-      );
+      const qCount = newSession.questions.length;
+      if (qCount < targetCount) {
+        toast.success(
+          `Đã tạo Phiên #${newSession.session_number ?? newSession.id} với ${qCount}/${targetCount} câu hỏi có căn cứ từ đồ án của bạn.`
+        );
+      } else {
+        toast.success(
+          `Đã tạo thành công Phiên #${newSession.session_number ?? newSession.id} với ${qCount} câu hỏi bảo vệ!`
+        );
+      }
       // Navigate to the practice room
       router.push(`/practice/${newSession.id}`);
     } catch (err: unknown) {
@@ -107,26 +118,14 @@ export default function PracticeSessionsSection({
         err instanceof Error
           ? err.message
           : "Không thể khởi tạo phiên luyện tập. Vui lòng thử lại sau ít phút.";
+      setCreateError(message);
       toast.error(message);
     } finally {
       setIsCreating(false);
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const formatDate = (dateStr: string) => formatVnDateTime(dateStr);
 
   return (
     <div className="bg-white rounded-3xl border border-[#EAE4D9] p-6 sm:p-8 shadow-xs">
@@ -166,6 +165,21 @@ export default function PracticeSessionsSection({
 
       {/* Content */}
       <div className="pt-6">
+        {createError && (
+          <div className="mb-5 p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 text-xs sm:text-sm text-rose-800">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>{createError}</span>
+            </div>
+            <button
+              onClick={handleCreateSession}
+              disabled={isCreating}
+              className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+            >
+              Thử lại
+            </button>
+          </div>
+        )}
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3 text-[#706B63]">
             <Loader2 className="w-6 h-6 animate-spin text-[#D97757]" />

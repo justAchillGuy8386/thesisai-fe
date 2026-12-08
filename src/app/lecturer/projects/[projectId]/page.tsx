@@ -45,19 +45,10 @@ import {
   PracticeSessionListItem,
   ProjectProgressCurveResponse,
 } from "@/services/practiceService";
+import { formatVnDateTime } from "@/lib/dateUtils";
 
 function formatDateTime(dateStr: string): string {
-  try {
-    return new Date(dateStr).toLocaleDateString("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return dateStr;
-  }
+  return formatVnDateTime(dateStr);
 }
 
 function LecturerProjectDetailContent() {
