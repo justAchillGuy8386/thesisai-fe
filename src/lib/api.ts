@@ -23,6 +23,8 @@ export interface ApiErrorDetail {
   verified?: number;
   tier_counts?: { easy?: number; medium?: number; hard?: number };
   missing_by_tier?: { easy?: number; medium?: number; hard?: number };
+  can_resume?: boolean;
+  stop_reason?: string;
 }
 
 export class ApiError extends Error {

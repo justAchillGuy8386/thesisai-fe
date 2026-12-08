@@ -40,8 +40,20 @@ export default function PracticeSessionsSection({
     useState<ProjectProgressCurveResponse | null>(null);
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [canResumePartial, setCanResumePartial] = useState(false);
+  const [createErrorState, setCreateErrorState] = useState<{
+    projectId: number;
+    message: string;
+    canResume: boolean;
+    stopReason: string;
+  } | null>(null);
+
+  const activeError =
+    createErrorState && createErrorState.projectId === projectId
+      ? createErrorState
+      : null;
+  const isEvidenceExhausted =
+    activeError?.stopReason === "no_available_evidence" ||
+    activeError?.stopReason === "insufficient_document_substance";
 
   const isLoading = Boolean(projectId) && loadedProjectId !== projectId;
 
@@ -92,9 +104,8 @@ export default function PracticeSessionsSection({
     }
 
     setIsCreating(true);
-    setCreateError(null);
-    setCanResumePartial(false);
-    const toastId = toast.loading("Hệ thống đang phân tích tài liệu và biên soạn bộ 12–15 câu hỏi phản biện...");
+    setCreateErrorState(null);
+    const toastId = toast.loading("Hệ thống đang phân tích tài liệu và biên soạn bộ 12 câu hỏi phản biện...");
     try {
       const minRequired = 12;
       const newSession = await practiceService.createPracticeSession(
@@ -105,11 +116,16 @@ export default function PracticeSessionsSection({
       toast.dismiss(toastId);
       const qCount = newSession.questions?.length ?? 0;
 
-      // Defensive client guard: never declare success or enter practice room if under minimum 12
-      if (qCount < minRequired) {
-        const shortMsg = `Bộ câu hỏi chỉ có ${qCount}/${minRequired} câu hợp lệ, chưa đạt chuẩn phiên luyện tập. Vui lòng bấm Thử lại.`;
-        setCreateError(shortMsg);
-        toast.error(shortMsg);
+      // Defensive client guard: standard session MUST contain exactly 12 verified questions
+      if (qCount !== minRequired) {
+        const mismatchMsg = `Nhận được ${qCount} câu, phiên này yêu cầu đúng ${minRequired} câu.`;
+        setCreateErrorState({
+          projectId,
+          message: mismatchMsg,
+          canResume: false,
+          stopReason: "invalid_question_count",
+        });
+        toast.error(mismatchMsg);
         return;
       }
 
@@ -119,21 +135,26 @@ export default function PracticeSessionsSection({
       router.push(`/practice/${newSession.id}`);
     } catch (err: unknown) {
       toast.dismiss(toastId);
-      let hasSavedCandidates = false;
-      if (err instanceof ApiError && err.detail && typeof err.detail === "object") {
-        const d = err.detail as ApiErrorDetail;
-        hasSavedCandidates =
-          (d.code === "insufficient_verified_questions" ||
-            d.code === "insufficient_difficulty_coverage") &&
-          typeof d.verified === "number" &&
-          d.verified > 0;
-      }
+      const detail =
+        err instanceof ApiError &&
+        err.detail &&
+        typeof err.detail === "object" &&
+        !Array.isArray(err.detail)
+          ? (err.detail as ApiErrorDetail)
+          : undefined;
+      const canResume = detail?.can_resume === true && (detail.verified ?? 0) > 0;
+      const stopReason = detail?.stop_reason ?? detail?.code ?? "";
       const message =
-        err instanceof Error
+        detail?.message ??
+        (err instanceof Error
           ? err.message
-          : "Không thể khởi tạo phiên luyện tập. Vui lòng thử lại sau ít phút.";
-      setCanResumePartial(hasSavedCandidates);
-      setCreateError(message);
+          : "Không thể tạo phiên luyện tập.");
+      setCreateErrorState({
+        projectId,
+        message,
+        canResume,
+        stopReason,
+      });
       toast.error(message);
     } finally {
       setIsCreating(false);
@@ -180,19 +201,21 @@ export default function PracticeSessionsSection({
 
       {/* Content */}
       <div className="pt-6">
-        {createError && (
+        {activeError && (
           <div className="mb-5 p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 text-xs sm:text-sm text-rose-800">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span>{createError}</span>
+              <span>{activeError.message}</span>
             </div>
-            <button
-              onClick={handleCreateSession}
-              disabled={isCreating}
-              className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
-            >
-              {canResumePartial ? "Sinh bổ sung" : "Thử lại"}
-            </button>
+            {!isEvidenceExhausted && (
+              <button
+                onClick={handleCreateSession}
+                disabled={isCreating}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+              >
+                {activeError.canResume ? "Sinh bổ sung" : "Thử lại"}
+              </button>
+            )}
           </div>
         )}
         {isLoading ? (
