@@ -23,6 +23,7 @@ import {
 } from "@/services/practiceService";
 import LearningProgressChart from "@/components/practice/LearningProgressChart";
 import { formatVnDateTime } from "@/lib/dateUtils";
+import { ApiError, ApiErrorDetail } from "@/lib/api";
 
 interface PracticeSessionsSectionProps {
   projectId: number;
@@ -40,6 +41,7 @@ export default function PracticeSessionsSection({
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [canResumePartial, setCanResumePartial] = useState(false);
 
   const isLoading = Boolean(projectId) && loadedProjectId !== projectId;
 
@@ -91,33 +93,46 @@ export default function PracticeSessionsSection({
 
     setIsCreating(true);
     setCreateError(null);
-    const toastId = toast.loading("Hệ thống đang phân tích tài liệu và biên soạn câu hỏi phản biện...");
+    setCanResumePartial(false);
+    const toastId = toast.loading("Hệ thống đang phân tích tài liệu và biên soạn bộ 12–15 câu hỏi phản biện...");
     try {
-      const targetCount = 12;
+      const minRequired = 12;
       const newSession = await practiceService.createPracticeSession(
         projectId,
         "question_answer",
-        targetCount
+        minRequired
       );
       toast.dismiss(toastId);
-      const qCount = newSession.questions.length;
-      if (qCount < targetCount) {
-        toast.success(
-          `Đã tạo Phiên #${newSession.session_number ?? newSession.id} với ${qCount}/${targetCount} câu hỏi có căn cứ từ đồ án của bạn.`
-        );
-      } else {
-        toast.success(
-          `Đã tạo thành công Phiên #${newSession.session_number ?? newSession.id} với ${qCount} câu hỏi bảo vệ!`
-        );
+      const qCount = newSession.questions?.length ?? 0;
+
+      // Defensive client guard: never declare success or enter practice room if under minimum 12
+      if (qCount < minRequired) {
+        const shortMsg = `Bộ câu hỏi chỉ có ${qCount}/${minRequired} câu hợp lệ, chưa đạt chuẩn phiên luyện tập. Vui lòng bấm Thử lại.`;
+        setCreateError(shortMsg);
+        toast.error(shortMsg);
+        return;
       }
-      // Navigate to the practice room
+
+      toast.success(
+        `Đã tạo thành công Phiên #${newSession.session_number ?? newSession.id} với ${qCount} câu hỏi bảo vệ!`
+      );
       router.push(`/practice/${newSession.id}`);
     } catch (err: unknown) {
       toast.dismiss(toastId);
+      let hasSavedCandidates = false;
+      if (err instanceof ApiError && err.detail && typeof err.detail === "object") {
+        const d = err.detail as ApiErrorDetail;
+        hasSavedCandidates =
+          (d.code === "insufficient_verified_questions" ||
+            d.code === "insufficient_difficulty_coverage") &&
+          typeof d.verified === "number" &&
+          d.verified > 0;
+      }
       const message =
         err instanceof Error
           ? err.message
           : "Không thể khởi tạo phiên luyện tập. Vui lòng thử lại sau ít phút.";
+      setCanResumePartial(hasSavedCandidates);
       setCreateError(message);
       toast.error(message);
     } finally {
@@ -176,7 +191,7 @@ export default function PracticeSessionsSection({
               disabled={isCreating}
               className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
             >
-              Thử lại
+              {canResumePartial ? "Sinh bổ sung" : "Thử lại"}
             </button>
           </div>
         )}

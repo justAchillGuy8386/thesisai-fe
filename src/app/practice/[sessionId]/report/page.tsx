@@ -35,20 +35,10 @@ import {
 } from "@/services/practiceService";
 import { lecturerService } from "@/services/lecturerService";
 import { AuthenticatedAudioPlayer } from "@/components/practice/AuthenticatedAudioPlayer";
+import { formatVnDateTime } from "@/lib/dateUtils";
 
 function formatShortDateTime(dateStr: string | null | undefined): string {
-  if (!dateStr) return "";
-  try {
-    return new Date(dateStr).toLocaleDateString("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return "";
-  }
+  return formatVnDateTime(dateStr);
 }
 
 function formatDuration(seconds: number): string {

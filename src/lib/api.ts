@@ -15,6 +15,47 @@ export interface AuthResponse {
   user: User;
 }
 
+export interface ApiErrorDetail {
+  code?: string;
+  message?: string;
+  generation_id?: string;
+  minimum?: number;
+  verified?: number;
+  tier_counts?: { easy?: number; medium?: number; hard?: number };
+  missing_by_tier?: { easy?: number; medium?: number; hard?: number };
+}
+
+export class ApiError extends Error {
+  status: number;
+  detail: ApiErrorDetail | string | unknown;
+
+  constructor(message: string, status: number, detail?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+function extractApiErrorMessage(detail: unknown, fallback: string): string {
+  if (typeof detail === "string" && detail.trim()) {
+    return detail;
+  }
+  if (detail && typeof detail === "object") {
+    if (Array.isArray(detail) && detail.length > 0) {
+      const first = detail[0];
+      if (first && typeof first === "object" && "msg" in first && typeof first.msg === "string") {
+        return first.msg;
+      }
+    }
+    const obj = detail as Record<string, unknown>;
+    if (typeof obj.message === "string" && obj.message.trim()) {
+      return obj.message;
+    }
+  }
+  return fallback;
+}
+
 class ApiClient {
   private getAuthHeader(): Record<string, string> {
     if (typeof window === "undefined") return {};
@@ -22,7 +63,14 @@ class ApiClient {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  async post<T>(endpoint: string, data: any): Promise<T> {
+  private async throwResponseError(res: Response, fallback: string): Promise<never> {
+    const errorData = await res.json().catch(() => ({}));
+    const detail = (errorData as Record<string, unknown>)?.detail;
+    const message = extractApiErrorMessage(detail, fallback);
+    throw new ApiError(message, res.status, detail);
+  }
+
+  async post<T>(endpoint: string, data: unknown): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
       headers: {
@@ -33,9 +81,7 @@ class ApiClient {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      const message = errorData.detail || "Đã xảy ra lỗi khi kết nối máy chủ";
-      throw new Error(message);
+      await this.throwResponseError(res, "Đã xảy ra lỗi khi kết nối máy chủ");
     }
 
     return res.json();
@@ -50,15 +96,13 @@ class ApiClient {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      const message = errorData.detail || "Đã xảy ra lỗi khi kết nối máy chủ";
-      throw new Error(message);
+      await this.throwResponseError(res, "Đã xảy ra lỗi khi kết nối máy chủ");
     }
 
     return res.json();
   }
 
-  async patch<T>(endpoint: string, data: any): Promise<T> {
+  async patch<T>(endpoint: string, data: unknown): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "PATCH",
       headers: {
@@ -69,9 +113,7 @@ class ApiClient {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      const message = errorData.detail || "Đã xảy ra lỗi khi kết nối máy chủ";
-      throw new Error(message);
+      await this.throwResponseError(res, "Đã xảy ra lỗi khi kết nối máy chủ");
     }
 
     return res.json();
@@ -87,9 +129,7 @@ class ApiClient {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      const message = errorData.detail || "Đã xảy ra lỗi khi tải lên tệp";
-      throw new Error(message);
+      await this.throwResponseError(res, "Đã xảy ra lỗi khi tải lên tệp");
     }
 
     return res.json();
@@ -104,9 +144,7 @@ class ApiClient {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      const message = errorData.detail || "Đã xảy ra lỗi khi xóa dữ liệu";
-      throw new Error(message);
+      await this.throwResponseError(res, "Đã xảy ra lỗi khi xóa dữ liệu");
     }
 
     return res.json();
