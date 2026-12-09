@@ -632,9 +632,6 @@ function PracticeRoomContent() {
             <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
               <div className="flex items-center gap-2 flex-wrap">
                 {getDifficultyBadge(currentQ.difficulty)}
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#FAF7F2] border border-[#E0D9CE] text-[#5C564E]">
-                  {currentQ.topic_competency}
-                </span>
               </div>
 
               <div className="inline-flex items-center gap-1 text-xs text-[#706B63] bg-[#FAF8F5] px-3 py-1 rounded-full border border-[#EAE4D9]">

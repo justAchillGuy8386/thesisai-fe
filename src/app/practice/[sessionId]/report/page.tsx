@@ -154,9 +154,6 @@ function QuestionReportCard({
               Câu {item.order_index}
             </span>
             {getDifficultyBadge(item.difficulty)}
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FAF7F2] border border-[#E0D9CE] text-[#5C564E] font-medium">
-              {item.topic_competency}
-            </span>
           </div>
           <h3 className="font-serif text-lg sm:text-xl text-[#1F1E1D] font-normal leading-snug">
             {item.question_text}
