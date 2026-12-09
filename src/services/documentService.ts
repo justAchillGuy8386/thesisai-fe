@@ -1,4 +1,4 @@
-import { api, API_BASE_URL } from "@/lib/api";
+import { api, API_BASE_URL, getApiRequestHeaders } from "@/lib/api";
 
 export type DocumentProcessingStatus =
   | "uploaded"
@@ -95,16 +95,11 @@ export const documentService = {
     filename: string,
     openInNewTab: boolean = false
   ): Promise<void> {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("thesisai_token")
-        : null;
-
     const res = await fetch(
       `${API_BASE_URL}/projects/${projectId}/documents/${documentId}/download`,
       {
         method: "GET",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: getApiRequestHeaders(),
       }
     );
 

@@ -1,4 +1,24 @@
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
+).replace(/\/+$/, "");
+
+const IS_NGROK_API = API_BASE_URL.toLowerCase().includes("ngrok");
+
+export function getApiRequestHeaders(
+  extraHeaders: Record<string, string> = {}
+): Record<string, string> {
+  const headers: Record<string, string> = { ...extraHeaders };
+  if (IS_NGROK_API) {
+    headers["ngrok-skip-browser-warning"] = "true";
+  }
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("thesisai_token");
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return headers;
+}
 
 export interface User {
   id: number;
@@ -59,10 +79,8 @@ function extractApiErrorMessage(detail: unknown, fallback: string): string {
 }
 
 class ApiClient {
-  private getAuthHeader(): Record<string, string> {
-    if (typeof window === "undefined") return {};
-    const token = localStorage.getItem("thesisai_token");
-    return token ? { Authorization: `Bearer ${token}` } : {};
+  private getHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
+    return getApiRequestHeaders(extraHeaders);
   }
 
   private async throwResponseError(res: Response, fallback: string): Promise<never> {
@@ -75,10 +93,7 @@ class ApiClient {
   async post<T>(endpoint: string, data: unknown): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...this.getAuthHeader(),
-      },
+      headers: this.getHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(data),
     });
 
@@ -92,9 +107,7 @@ class ApiClient {
   async get<T>(endpoint: string): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "GET",
-      headers: {
-        ...this.getAuthHeader(),
-      },
+      headers: this.getHeaders(),
     });
 
     if (!res.ok) {
@@ -107,10 +120,7 @@ class ApiClient {
   async patch<T>(endpoint: string, data: unknown): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...this.getAuthHeader(),
-      },
+      headers: this.getHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(data),
     });
 
@@ -124,9 +134,7 @@ class ApiClient {
   async upload<T>(endpoint: string, formData: FormData): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
-      headers: {
-        ...this.getAuthHeader(),
-      },
+      headers: this.getHeaders(),
       body: formData,
     });
 
@@ -140,9 +148,7 @@ class ApiClient {
   async delete<T>(endpoint: string): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "DELETE",
-      headers: {
-        ...this.getAuthHeader(),
-      },
+      headers: this.getHeaders(),
     });
 
     if (!res.ok) {

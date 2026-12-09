@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Loader2, Volume2, AlertCircle } from "lucide-react";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, getApiRequestHeaders } from "@/lib/api";
 
 interface AuthenticatedAudioPlayerProps {
   audioUrl: string;
@@ -36,14 +36,8 @@ export function AuthenticatedAudioPlayer({
           ? audioUrl
           : `${originBase}${audioUrl.startsWith("/") ? "" : "/"}${audioUrl}`;
 
-        const token =
-          typeof window !== "undefined" ? localStorage.getItem("thesisai_token") : null;
-        const headers: Record<string, string> = token
-          ? { Authorization: `Bearer ${token}` }
-          : {};
-
         const res = await fetch(resolvedUrl, {
-          headers,
+          headers: getApiRequestHeaders(),
           signal: controller.signal,
         });
 

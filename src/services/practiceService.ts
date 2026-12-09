@@ -1,4 +1,4 @@
-import { api, API_BASE_URL } from "@/lib/api";
+import { api, API_BASE_URL, getApiRequestHeaders } from "@/lib/api";
 
 export interface QuestionResponse {
   id: number;
@@ -468,13 +468,11 @@ export const practiceService = {
    * Tải ảnh slide PNG có kèm Bearer token và trả về Blob ObjectURL
    */
   async fetchSlideImageUrl(sessionId: number, slideIndex: number): Promise<string> {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("thesisai_token") : null;
     const res = await fetch(
       `${API_BASE_URL}/practice/sessions/${sessionId}/slides/${slideIndex}`,
       {
         method: "GET",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: getApiRequestHeaders(),
       }
     );
     if (!res.ok) {
@@ -513,13 +511,11 @@ export const practiceService = {
    * Tải bản ghi âm toàn buổi thuyết trình có kèm Bearer token để nghe lại
    */
   async fetchPresentationAudioUrl(sessionId: number): Promise<string> {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("thesisai_token") : null;
     const res = await fetch(
       `${API_BASE_URL}/practice/sessions/${sessionId}/presentation/audio`,
       {
         method: "GET",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: getApiRequestHeaders(),
       }
     );
     if (!res.ok) {
