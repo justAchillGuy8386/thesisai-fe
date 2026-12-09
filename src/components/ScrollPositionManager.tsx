@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   SCROLL_RESTORED_EVENT,
   consumeBackRestoreTarget,
+  markBackFromDashboard,
   readNavTrail,
   readScrollPosition,
   saveScrollPosition,
@@ -65,6 +66,10 @@ export default function ScrollPositionManager() {
 
     const handlePopState = () => {
       pendingPopstateRef.current = true;
+      const prevRoute = currentRouteKeyRef.current.split("?")[0];
+      if (prevRoute === "/dashboard") {
+        markBackFromDashboard();
+      }
     };
 
     const flushCurrentScroll = () => {

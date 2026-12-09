@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       console.error("Error clearing storage during logout", e);
     }
-    router.push("/login");
+    router.replace("/login");
   };
 
   return (

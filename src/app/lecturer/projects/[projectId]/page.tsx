@@ -23,12 +23,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
+import BackLink from "@/components/BackLink";
 import LearningProgressChart from "@/components/practice/LearningProgressChart";
 import ScrollReveal from "@/components/ScrollReveal";
 import { useAuth } from "@/context/AuthContext";
 import {
   getCachedData,
-  markBackRestoreTarget,
   setCachedData,
 } from "@/lib/pageStateCache";
 import {
@@ -105,11 +105,11 @@ function LecturerProjectDetailContent() {
   useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated) {
-      router.push("/login");
+      router.replace("/login");
       return;
     }
     if (user && user.role === "student") {
-      router.push("/dashboard");
+      router.replace("/dashboard");
     }
   }, [authLoading, isAuthenticated, user, router]);
 
@@ -260,15 +260,13 @@ function LecturerProjectDetailContent() {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         {/* Back Breadcrumb */}
         <div>
-          <Link
+          <BackLink
             href="/dashboard"
-            scroll={false}
-            onClick={() => markBackRestoreTarget("/dashboard")}
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#5C564E] hover:text-[#D97757] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại danh sách sinh viên hướng dẫn</span>
-          </Link>
+          </BackLink>
         </div>
 
         {/* 1. Student & Project Header */}

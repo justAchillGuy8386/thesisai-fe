@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, AlertCircle, Loader2, GraduationCap, School } from "lucide-react";
 import { api, AuthResponse } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { consumeBackFromDashboard } from "@/lib/pageStateCache";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -23,7 +24,11 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/dashboard");
+      if (consumeBackFromDashboard()) {
+        router.replace("/");
+      } else {
+        router.replace("/dashboard");
+      }
     }
   }, [isAuthenticated, router]);
 
@@ -57,7 +62,7 @@ export default function RegisterPage() {
       });
 
       login(loginRes.access_token, loginRes.user);
-      router.push("/dashboard");
+      router.replace("/dashboard");
     } catch (err: any) {
       setErrorMessage(
         err.message || "Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin."

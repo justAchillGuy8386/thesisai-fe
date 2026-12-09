@@ -78,7 +78,7 @@ export default function DashboardPage() {
   // Redirect unauthenticated users
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      router.push("/login");
+      router.replace("/login");
     }
   }, [authLoading, isAuthenticated, router]);
 

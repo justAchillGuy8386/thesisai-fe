@@ -35,10 +35,10 @@ import {
 } from "@/services/practiceService";
 import { lecturerService } from "@/services/lecturerService";
 import { AuthenticatedAudioPlayer } from "@/components/practice/AuthenticatedAudioPlayer";
+import BackLink from "@/components/BackLink";
 import ScrollReveal from "@/components/ScrollReveal";
 import {
   getCachedData,
-  markBackRestoreTarget,
   readSessionState,
   setCachedData,
   writeSessionState,
@@ -684,19 +684,13 @@ function SessionReportContent() {
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#EAE4D9] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <Link
+          <BackLink
             href={isLecturer ? `/lecturer/projects/${report.project_id}` : "/dashboard"}
-            scroll={false}
-            onClick={() =>
-              markBackRestoreTarget(
-                isLecturer ? `/lecturer/projects/${report.project_id}` : "/dashboard"
-              )
-            }
             className="w-9 h-9 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] flex items-center justify-center text-[#5C564E] transition-colors shrink-0"
             title={isLecturer ? "Quay lại hồ sơ sinh viên" : "Quay lại Bảng điều khiển"}
           >
             <ArrowLeft className="w-4 h-4" />
-          </Link>
+          </BackLink>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="font-serif text-lg sm:text-xl text-[#1F1E1D] font-medium leading-none">
@@ -727,29 +721,21 @@ function SessionReportContent() {
         </div>
 
         {isLecturer ? (
-          <Link
+          <BackLink
             href={`/lecturer/projects/${report.project_id}`}
-            scroll={false}
-            onClick={() =>
-              markBackRestoreTarget(`/lecturer/projects/${report.project_id}`)
-            }
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors shrink-0"
           >
             <User className="w-3.5 h-3.5 text-[#D97757]" />
             <span>Về hồ sơ sinh viên</span>
-          </Link>
+          </BackLink>
         ) : (
-          <Link
+          <BackLink
             href={`/practice/${report.session_id}`}
-            scroll={false}
-            onClick={() =>
-              markBackRestoreTarget(`/practice/${report.session_id}`)
-            }
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors shrink-0"
           >
             <Mic className="w-3.5 h-3.5 text-[#D97757]" />
             <span>Về phòng luyện tập</span>
-          </Link>
+          </BackLink>
         )}
       </header>
 

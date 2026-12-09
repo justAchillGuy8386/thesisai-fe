@@ -32,8 +32,8 @@ import {
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { VoiceRecorderSection } from "@/components/practice/VoiceRecorderSection";
 import { EvaluationResultCard } from "@/components/practice/EvaluationResultCard";
+import BackLink from "@/components/BackLink";
 import {
-  markBackRestoreTarget,
   readSessionState,
   writeSessionState,
 } from "@/lib/pageStateCache";
@@ -353,7 +353,7 @@ function PracticeRoomContent() {
       } else {
         toast.success("Đã hoàn thành phiên luyện tập bảo vệ! Đang mở báo cáo kết quả...");
       }
-      router.push(`/practice/${session.id}/report`);
+      router.replace(`/practice/${session.id}/report`);
     } catch (err: any) {
       toast.error(err.message || "Không thể cập nhật trạng thái phiên.");
     } finally {
@@ -449,15 +449,13 @@ function PracticeRoomContent() {
       {/* Top Bar Navigation */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#EAE4D9] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link
+          <BackLink
             href="/dashboard"
-            scroll={false}
-            onClick={() => markBackRestoreTarget("/dashboard")}
             className="w-9 h-9 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] flex items-center justify-center text-[#5C564E] transition-colors cursor-pointer"
             title="Quay lại Bảng điều khiển"
           >
             <ArrowLeft className="w-4 h-4" />
-          </Link>
+          </BackLink>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-serif text-lg sm:text-xl text-[#1F1E1D] font-medium leading-none">

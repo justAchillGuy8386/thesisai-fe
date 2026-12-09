@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, AlertCircle, Loader2, GraduationCap } from "lucide-react";
 import { api, AuthResponse } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { consumeBackFromDashboard } from "@/lib/pageStateCache";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,7 +22,11 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/dashboard");
+      if (consumeBackFromDashboard()) {
+        router.replace("/");
+      } else {
+        router.replace("/dashboard");
+      }
     }
   }, [isAuthenticated, router]);
 
@@ -43,7 +48,7 @@ export default function LoginPage() {
       });
 
       login(res.access_token, res.user);
-      router.push("/dashboard");
+      router.replace("/dashboard");
     } catch (err: any) {
       setErrorMessage(
         err.message || "Email hoặc mật khẩu không chính xác. Vui lòng thử lại."

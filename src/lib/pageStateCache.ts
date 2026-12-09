@@ -11,6 +11,7 @@ const SCROLL_PREFIX = "thesisai:scroll:";
 const STATE_PREFIX = "thesisai:state:";
 const TRAIL_KEY = "thesisai:nav_trail";
 const BACK_TARGET_KEY = "thesisai:back_restore_target";
+const BACK_FROM_DASHBOARD_KEY = "thesisai:back_from_dashboard";
 
 const MAX_TRAIL_LENGTH = 30;
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes stale-while-revalidate window
@@ -151,6 +152,28 @@ export function consumeBackRestoreTarget(currentPathname: string): boolean {
   }
 }
 
+export function markBackFromDashboard(): void {
+  if (!isBrowser()) return;
+  try {
+    window.sessionStorage.setItem(BACK_FROM_DASHBOARD_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function consumeBackFromDashboard(): boolean {
+  if (!isBrowser()) return false;
+  try {
+    const raw = window.sessionStorage.getItem(BACK_FROM_DASHBOARD_KEY);
+    if (!raw) return false;
+    window.sessionStorage.removeItem(BACK_FROM_DASHBOARD_KEY);
+    const ts = Number(raw);
+    return Number.isFinite(ts) && Date.now() - ts < 4000;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Clear all cached page data & navigation state on login/logout so accounts
  * never share cached views or scroll positions.
@@ -167,7 +190,8 @@ export function clearAllPageState(): void {
         (key.startsWith(SCROLL_PREFIX) ||
           key.startsWith(STATE_PREFIX) ||
           key === TRAIL_KEY ||
-          key === BACK_TARGET_KEY)
+          key === BACK_TARGET_KEY ||
+          key === BACK_FROM_DASHBOARD_KEY)
       ) {
         keysToRemove.push(key);
       }

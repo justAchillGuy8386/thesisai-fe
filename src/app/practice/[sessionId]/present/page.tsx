@@ -28,7 +28,7 @@ import {
   SlideTranscriptItem,
 } from "@/services/practiceService";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
-import { markBackRestoreTarget } from "@/lib/pageStateCache";
+import BackLink from "@/components/BackLink";
 
 const PRESENTATION_AUDIO_BITRATE = 48000; // 48 kbps Opus (~7.2 MB for 20 min)
 
@@ -450,15 +450,13 @@ function PresentationRoomContent() {
       <header className="bg-white border-b border-[#EAE4D9] px-4 sm:px-8 py-3 sticky top-0 z-20">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3 min-w-0">
-            <Link
+            <BackLink
               href="/dashboard"
-              scroll={false}
-              onClick={() => markBackRestoreTarget("/dashboard")}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EAE4D9] text-xs sm:text-sm text-[#5C564E] hover:bg-[#FAF7F2] shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Bảng điều khiển</span>
-            </Link>
+            </BackLink>
             <div className="flex items-center gap-2 min-w-0">
               <Presentation className="w-4 h-4 text-[#D97757] shrink-0" />
               <h1 className="text-sm sm:text-base font-medium text-[#1F1E1D] truncate">

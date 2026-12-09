@@ -25,10 +25,10 @@ import {
   practiceService,
   PresentationReportResponse,
 } from "@/services/practiceService";
+import BackLink from "@/components/BackLink";
 import ScrollReveal from "@/components/ScrollReveal";
 import {
   getCachedData,
-  markBackRestoreTarget,
   setCachedData,
 } from "@/lib/pageStateCache";
 import { formatVnDateTime } from "@/lib/dateUtils";
@@ -281,15 +281,13 @@ function PresentationReportContent() {
       <header className="bg-white border-b border-[#EAE4D9] px-4 sm:px-8 py-4 sticky top-0 z-20">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Link
+            <BackLink
               href={backHref}
-              scroll={false}
-              onClick={() => markBackRestoreTarget(backHref)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EAE4D9] text-xs sm:text-sm text-[#5C564E] hover:bg-[#FAF7F2] shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{isLecturer ? "Hồ sơ đồ án" : "Bảng điều khiển"}</span>
-            </Link>
+            </BackLink>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#D97757] uppercase tracking-wider">
                 <Presentation className="w-3.5 h-3.5" />
@@ -302,16 +300,12 @@ function PresentationReportContent() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            <Link
+            <BackLink
               href={`/practice/${report.session_id}/present`}
-              scroll={false}
-              onClick={() =>
-                markBackRestoreTarget(`/practice/${report.session_id}/present`)
-              }
               className="px-3.5 py-2 rounded-xl border border-[#DDD5C9] bg-[#FAF8F5] hover:bg-[#F3ECE1] text-xs font-medium text-[#1F1E1D]"
             >
               Mở phòng slide
-            </Link>
+            </BackLink>
             {!isLecturer && pres.audio_status === "active" && (
               <button
                 onClick={() => void handlePurgeAudio()}
