@@ -95,15 +95,8 @@ export default function RegisterPage() {
             href="/"
             className="flex items-center gap-2.5 group focus:outline-none"
           >
-            {/* Claude-inspired Terracotta Sunburst Mark */}
-            <div className="w-8 h-8 text-[#D97757] flex items-center justify-center transition-transform group-hover:rotate-12 duration-300">
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="w-full h-full"
-              >
-                <path d="M12 2a1 1 0 0 1 1 1v2.5a1 1 0 0 1-2 0V3a1 1 0 0 1 1-1zm0 14.5a1 1 0 0 1 1 1V21a1 1 0 0 1-2 0v-2.5a1 1 0 0 1 1-1zM4.93 4.93a1 1 0 0 1 1.41 0l1.77 1.77a1 1 0 0 1-1.41 1.41L4.93 6.34a1 1 0 0 1 0-1.41zm12.96 12.96a1 1 0 0 1 1.41 0l1.77 1.77a1 1 0 1 1-1.41 1.41l-1.77-1.77a1 1 0 0 1 0-1.41zM2 12a1 1 0 0 1 1-1h2.5a1 1 0 0 1 0 2H3a1 1 0 0 1-1-1zm16.5 0a1 1 0 0 1 1-1H21a1 1 0 0 1 0 2h-1.5a1 1 0 0 1-1-1zM4.93 19.07a1 1 0 0 1 1.41-1.41l1.77 1.77a1 1 0 1 1-1.41 1.41L4.93 19.07zm12.96-12.96a1 1 0 0 1 1.41-1.41l1.77 1.77a1 1 0 0 1-1.41 1.41l-1.77-1.77z" />
-              </svg>
+            <div className="w-9 h-9 rounded-xl bg-[#D97757] text-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105 duration-200">
+              <GraduationCap className="w-5 h-5" />
             </div>
             <span className="font-serif text-2xl sm:text-[26px] font-normal tracking-tight text-[#1F1E1D]">
               ThesisAI

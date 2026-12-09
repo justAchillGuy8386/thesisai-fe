@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { LogOut, ArrowRight, LayoutDashboard } from "lucide-react";
+import { LogOut, ArrowRight, LayoutDashboard, GraduationCap } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 export default function Header() {
@@ -16,26 +16,8 @@ export default function Header() {
           href="/"
           className="flex items-center gap-2.5 text-[#1F1E1D] group"
         >
-          <div className="w-8 h-8 rounded-lg bg-[#D97757] flex items-center justify-center text-white font-bold text-sm shadow-sm transition-transform group-hover:scale-105">
-            <svg
-              className="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2" />
-              <path d="M12 20v2" />
-              <path d="m4.93 4.93 1.41 1.41" />
-              <path d="m17.66 17.66 1.41 1.41" />
-              <path d="M2 12h2" />
-              <path d="M20 12h2" />
-              <path d="m6.34 17.66-1.41 1.41" />
-              <path d="m19.07 4.93-1.41 1.41" />
-            </svg>
+          <div className="w-8 h-8 rounded-lg bg-[#D97757] flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
+            <GraduationCap className="w-5 h-5" />
           </div>
           <span className="font-serif text-xl tracking-tight font-semibold">
             ThesisAI
