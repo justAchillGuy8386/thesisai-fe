@@ -32,6 +32,11 @@ import {
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { VoiceRecorderSection } from "@/components/practice/VoiceRecorderSection";
 import { EvaluationResultCard } from "@/components/practice/EvaluationResultCard";
+import {
+  markBackRestoreTarget,
+  readSessionState,
+  writeSessionState,
+} from "@/lib/pageStateCache";
 
 const STATUS_LABELS: Record<string, string> = {
   unanswered: "Chưa trả lời",
@@ -49,7 +54,11 @@ function PracticeRoomContent() {
 
   const [session, setSession] = useState<PracticeSessionDetail | null>(null);
   const [progress, setProgress] = useState<PracticeSessionProgress | null>(null);
-  const [currentIdx, setCurrentIdx] = useState(0);
+  const idxStateKey =
+    sessionId && !isNaN(sessionId) ? `practice_q_idx:${sessionId}` : "";
+  const [currentIdx, setCurrentIdx] = useState<number>(() =>
+    idxStateKey ? Math.max(0, readSessionState<number>(idxStateKey, 0)) : 0
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
@@ -83,6 +92,11 @@ function PracticeRoomContent() {
           return;
         }
         setSession(detailData);
+        if (detailData.questions?.length) {
+          setCurrentIdx((prev) =>
+            Math.min(Math.max(0, prev), detailData.questions.length - 1)
+          );
+        }
         if (progressData) {
           setProgress(progressData);
           const initialStatusMap: Record<number, string> = {};
@@ -109,6 +123,12 @@ function PracticeRoomContent() {
   useEffect(() => {
     currentQIdRef.current = currentQ?.id ?? null;
   }, [currentQ?.id]);
+
+  useEffect(() => {
+    if (idxStateKey) {
+      writeSessionState(idxStateKey, currentIdx);
+    }
+  }, [idxStateKey, currentIdx]);
 
   useEffect(() => {
     isCompletedRef.current = isCompleted;
@@ -431,6 +451,8 @@ function PracticeRoomContent() {
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
+            scroll={false}
+            onClick={() => markBackRestoreTarget("/dashboard")}
             className="w-9 h-9 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] flex items-center justify-center text-[#5C564E] transition-colors cursor-pointer"
             title="Quay lại Bảng điều khiển"
           >

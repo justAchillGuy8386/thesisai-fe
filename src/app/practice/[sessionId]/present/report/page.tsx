@@ -25,6 +25,12 @@ import {
   practiceService,
   PresentationReportResponse,
 } from "@/services/practiceService";
+import ScrollReveal from "@/components/ScrollReveal";
+import {
+  getCachedData,
+  markBackRestoreTarget,
+  setCachedData,
+} from "@/lib/pageStateCache";
 import { formatVnDateTime } from "@/lib/dateUtils";
 
 const PROCESSING_LABELS: Record<string, string> = {
@@ -81,9 +87,16 @@ function PresentationReportContent() {
   const params = useParams();
   const sessionId = Number(params?.sessionId);
   const { user } = useAuth();
+  const cacheKey =
+    sessionId && !isNaN(sessionId) ? `present_report:${sessionId}` : "";
+  const initialCache = cacheKey
+    ? getCachedData<PresentationReportResponse>(cacheKey)
+    : null;
 
-  const [report, setReport] = useState<PresentationReportResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [report, setReport] = useState<PresentationReportResponse | null>(
+    () => initialCache
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialCache);
   const [error, setError] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
@@ -97,12 +110,15 @@ function PresentationReportContent() {
     let cancelled = false;
 
     const load = async () => {
-      setIsLoading(true);
+      if (!getCachedData<PresentationReportResponse>(`present_report:${sessionId}`)) {
+        setIsLoading(true);
+      }
       setError(null);
       try {
         const data = await practiceService.getPresentationReport(sessionId);
         if (cancelled) return;
         setReport(data);
+        setCachedData(`present_report:${sessionId}`, data);
 
         if (data.presentation.audio_status === "active") {
           try {
@@ -161,6 +177,7 @@ function PresentationReportContent() {
         const fresh = await practiceService.getPresentationReport(sessionId);
         if (!cancelled) {
           setReport(fresh);
+          setCachedData(`present_report:${sessionId}`, fresh);
           if (fresh.presentation.processing_status === "completed") {
             toast.success("Đã hoàn tất báo cáo đánh giá buổi thuyết trình!");
           }
@@ -266,6 +283,8 @@ function PresentationReportContent() {
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href={backHref}
+              scroll={false}
+              onClick={() => markBackRestoreTarget(backHref)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EAE4D9] text-xs sm:text-sm text-[#5C564E] hover:bg-[#FAF7F2] shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -285,6 +304,10 @@ function PresentationReportContent() {
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <Link
               href={`/practice/${report.session_id}/present`}
+              scroll={false}
+              onClick={() =>
+                markBackRestoreTarget(`/practice/${report.session_id}/present`)
+              }
               className="px-3.5 py-2 rounded-xl border border-[#DDD5C9] bg-[#FAF8F5] hover:bg-[#F3ECE1] text-xs font-medium text-[#1F1E1D]"
             >
               Mở phòng slide
@@ -355,6 +378,7 @@ function PresentationReportContent() {
         {/* ================================================================ */}
         {/* PHẦN 1: THỜI GIAN (Hiển thị ngay cả khi AI đang xử lý)            */}
         {/* ================================================================ */}
+        <ScrollReveal delay={0}>
         <section className="bg-white rounded-3xl border border-[#EAE4D9] p-6 shadow-xs space-y-5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
@@ -465,11 +489,13 @@ function PresentationReportContent() {
             </>
           )}
         </section>
+        </ScrollReveal>
 
         {/* ================================================================ */}
         {/* PHẦN 2: ĐÁNH GIÁ TOÀN BÀI (Bố cục, Chuyển ý, Kết quả, 2-3 cải thiện) */}
         {/* ================================================================ */}
         {holistic && (
+          <ScrollReveal delay={60}>
           <section className="bg-white rounded-3xl border border-[#EAE4D9] p-6 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F0EBE1]">
               <div className="flex items-center gap-2">
@@ -547,6 +573,7 @@ function PresentationReportContent() {
               </div>
             )}
           </section>
+          </ScrollReveal>
         )}
 
         {/* ================================================================ */}
@@ -561,15 +588,18 @@ function PresentationReportContent() {
               </h2>
             </div>
 
-            {evaluation.slide_feedback.map((sf) => {
+            {evaluation.slide_feedback.map((sf, idx) => {
               const badge =
                 ALIGNMENT_BADGE[sf.alignment_status] || ALIGNMENT_BADGE.partial;
               const slideTrans = transcriptBySlide.get(sf.slide_index);
 
               return (
-                <article
+                <ScrollReveal
                   key={sf.slide_index}
-                  className="bg-white rounded-3xl border border-[#EAE4D9] p-5 sm:p-6 shadow-xs space-y-3.5"
+                  delay={Math.min(idx % 4, 3) * 45}
+                >
+                <article
+                  className="bg-white rounded-3xl border border-[#EAE4D9] p-5 sm:p-6 shadow-xs space-y-3.5 card-hover-lift"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -667,6 +697,7 @@ function PresentationReportContent() {
                     </details>
                   )}
                 </article>
+                </ScrollReveal>
               );
             })}
           </section>
@@ -674,6 +705,7 @@ function PresentationReportContent() {
 
         {/* Lecturer Note (if present) */}
         {report.lecturer_note && (
+          <ScrollReveal delay={50}>
           <section className="bg-white rounded-3xl border border-[#EAE4D9] p-5 shadow-xs space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97757]">
               <MessageSquare className="w-4 h-4" />
@@ -683,6 +715,7 @@ function PresentationReportContent() {
               {report.lecturer_note}
             </p>
           </section>
+          </ScrollReveal>
         )}
 
         {/* AI Disclaimer */}

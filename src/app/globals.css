@@ -129,3 +129,64 @@
     @apply font-sans;
   }
 }
+
+/* Smooth editorial scroll-reveal transitions for cards & sections */
+.scroll-reveal-hidden {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.985);
+  filter: blur(3px);
+  will-change: opacity, transform, filter;
+}
+
+.scroll-reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0px);
+  transition:
+    opacity 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform, filter;
+}
+
+.scroll-reveal-settled {
+  opacity: 1;
+}
+
+.scroll-reveal-instant {
+  opacity: 1;
+  transition: none;
+}
+
+/* Subtle interactive elevation for hoverable cards */
+.card-hover-lift {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -16px rgba(31, 30, 29, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal-hidden,
+  .scroll-reveal-visible,
+  .scroll-reveal-settled,
+  .scroll-reveal-instant {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .card-hover-lift,
+  .card-hover-lift:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}

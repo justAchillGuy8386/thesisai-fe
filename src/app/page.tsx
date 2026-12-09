@@ -108,10 +108,6 @@ export default function LandingPage() {
                 <ShieldCheck className="w-3.5 h-3.5 text-[#D97757]" />
                 Bảo mật công trình 100%
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#E5DFD5] text-xs sm:text-[13px] text-[#4A453E] font-medium shadow-2xs backdrop-blur-xs">
-                <Cpu className="w-3.5 h-3.5 text-[#D97757]" />
-                Tối ưu Laptop 16GB RAM
-              </span>
             </div>
           </div>
         </section>
@@ -269,7 +265,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Card 1 */}
             <ScrollReveal delay={100}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 transition-colors h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     Voice
@@ -286,7 +282,7 @@ export default function LandingPage() {
 
             {/* Card 2 */}
             <ScrollReveal delay={200}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 transition-colors h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     RAG
@@ -303,7 +299,7 @@ export default function LandingPage() {
 
             {/* Card 3 */}
             <ScrollReveal delay={300}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 transition-colors h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     16 GB
@@ -320,7 +316,7 @@ export default function LandingPage() {
 
             {/* Card 4 */}
             <ScrollReveal delay={400}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 transition-colors h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     Privacy
@@ -364,7 +360,7 @@ export default function LandingPage() {
                   <div className="w-12 h-12 rounded-full bg-[#1F1E1D] text-white flex items-center justify-center font-mono font-bold text-sm shadow-md border-4 border-[#F6F1E8] mb-6">
                     01
                   </div>
-                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between">
+                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between hover:border-[#D97757]/40 card-hover-lift">
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D] mb-3">
                         Nạp tài liệu & Lập chỉ mục
@@ -386,7 +382,7 @@ export default function LandingPage() {
                   <div className="w-12 h-12 rounded-full bg-[#D97757] text-white flex items-center justify-center font-mono font-bold text-sm shadow-md border-4 border-[#F6F1E8] mb-6">
                     02
                   </div>
-                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between">
+                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between hover:border-[#D97757]/40 card-hover-lift">
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D] mb-3">
                         Luyện phản biện với Hội đồng AI
@@ -408,7 +404,7 @@ export default function LandingPage() {
                   <div className="w-12 h-12 rounded-full bg-[#1F1E1D] text-white flex items-center justify-center font-mono font-bold text-sm shadow-md border-4 border-[#F6F1E8] mb-6">
                     03
                   </div>
-                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between">
+                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between hover:border-[#D97757]/40 card-hover-lift">
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D] mb-3">
                         Phân tích báo cáo & Tự tin bảo vệ
@@ -537,7 +533,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
             {/* Box 1 */}
             <ScrollReveal delay={100}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Layers className="w-6 h-6" />
@@ -559,7 +555,7 @@ export default function LandingPage() {
 
             {/* Box 2 */}
             <ScrollReveal delay={200}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Sparkles className="w-6 h-6" />
@@ -581,7 +577,7 @@ export default function LandingPage() {
 
             {/* Box 3 */}
             <ScrollReveal delay={300}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Mic className="w-6 h-6" />
@@ -603,7 +599,7 @@ export default function LandingPage() {
 
             {/* Box 4 */}
             <ScrollReveal delay={400}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Award className="w-6 h-6" />
@@ -674,7 +670,7 @@ export default function LandingPage() {
             <span>Hệ thống luyện tập bảo vệ đồ án tốt nghiệp với AI</span>
           </div>
           <div className="text-xs sm:text-sm text-[#8A847B]">
-            Local-First &bull; Privacy by Design &bull; Tối ưu phần cứng 16GB RAM
+            Local-First &bull; Privacy by Design
           </div>
         </div>
       </footer>

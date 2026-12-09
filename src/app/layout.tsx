@@ -28,8 +28,10 @@ export const metadata: Metadata = {
   },
 };
 
+import { Suspense } from "react";
 import { AuthProvider } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
+import ScrollPositionManager from "@/components/ScrollPositionManager";
 
 export default function RootLayout({
   children,
@@ -43,6 +45,9 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <AuthProvider>
+          <Suspense fallback={null}>
+            <ScrollPositionManager />
+          </Suspense>
           {children}
           <Toaster position="top-right" richColors />
         </AuthProvider>

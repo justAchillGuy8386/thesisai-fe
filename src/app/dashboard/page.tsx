@@ -8,6 +8,8 @@ import DocumentManagerModal from "@/components/DocumentManagerModal";
 import { KnowledgeProfileSection } from "@/components/KnowledgeProfileSection";
 import PracticeSessionsSection from "@/components/PracticeSessionsSection";
 import LecturerDashboardSection from "@/components/lecturer/LecturerDashboardSection";
+import ScrollReveal from "@/components/ScrollReveal";
+import { getCachedData, setCachedData } from "@/lib/pageStateCache";
 import {
   projectService,
   Project,
@@ -30,7 +32,6 @@ import {
   AlertCircle,
   GraduationCap,
   X,
-  Layers,
   ArrowRight,
 } from "lucide-react";
 
@@ -38,9 +39,21 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [lecturers, setLecturers] = useState<Lecturer[]>([]);
-  const [isFetchingProject, setIsFetchingProject] = useState(true);
+  const initialCache = user
+    ? getCachedData<{ project: Project | null; lecturers: Lecturer[] }>(
+        `dashboard:${user.id}`
+      )
+    : null;
+
+  const [project, setProject] = useState<Project | null>(
+    () => initialCache?.project ?? null
+  );
+  const [lecturers, setLecturers] = useState<Lecturer[]>(
+    () => initialCache?.lecturers ?? []
+  );
+  const [isFetchingProject, setIsFetchingProject] = useState<boolean>(
+    () => !(user?.role === "lecturer" || Boolean(initialCache))
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form states for creating a new project
@@ -71,30 +84,36 @@ export default function DashboardPage() {
 
   // Load project & lecturers on mount (student only; lecturer view fetches assigned projects directly)
   useEffect(() => {
-    if (!isAuthenticated || !user) return;
+    if (!isAuthenticated || !user || user.role === "lecturer") return;
+    const activeUser = user;
 
-    if (user.role === "lecturer") {
-      setIsFetchingProject(false);
-      return;
-    }
+    const cacheKey = `dashboard:${activeUser.id}`;
+    let cancelled = false;
 
     async function loadData() {
-      setIsFetchingProject(true);
       try {
         const [projData, lecsData] = await Promise.all([
           projectService.getMyProject(),
           projectService.getLecturers().catch(() => []),
         ]);
+        if (cancelled) return;
         setProject(projData);
         setLecturers(lecsData);
-      } catch (err: any) {
+        setCachedData(cacheKey, { project: projData, lecturers: lecsData });
+      } catch (err: unknown) {
         console.error("Failed to load dashboard data:", err);
       } finally {
-        setIsFetchingProject(false);
+        if (!cancelled) {
+          setIsFetchingProject(false);
+        }
       }
     }
 
-    loadData();
+    void loadData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [isAuthenticated, user]);
 
   // Handle Create Project
@@ -116,9 +135,16 @@ export default function DashboardPage() {
       });
 
       setProject(created);
+      if (user) {
+        setCachedData(`dashboard:${user.id}`, { project: created, lecturers });
+      }
       toast.success("Khởi tạo đề tài đồ án tốt nghiệp thành công!");
-    } catch (err: any) {
-      toast.error(err.message || "Không thể khởi tạo đề tài. Vui lòng thử lại.");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Không thể khởi tạo đề tài. Vui lòng thử lại."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -157,10 +183,15 @@ export default function DashboardPage() {
       });
 
       setProject(updated);
+      if (user) {
+        setCachedData(`dashboard:${user.id}`, { project: updated, lecturers });
+      }
       setIsEditModalOpen(false);
       toast.success("Cập nhật thông tin đề tài thành công!");
-    } catch (err: any) {
-      toast.error(err.message || "Không thể cập nhật đề tài.");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể cập nhật đề tài."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -174,14 +205,20 @@ export default function DashboardPage() {
         status: newStatus,
       });
       setProject(updated);
+      if (user) {
+        setCachedData(`dashboard:${user.id}`, { project: updated, lecturers });
+      }
       toast.success(`Đã chuyển trạng thái sang "${STATUS_CONFIG[newStatus].label}"`);
-    } catch (err: any) {
+    } catch {
       toast.error("Không thể thay đổi trạng thái.");
     }
   };
 
   // Global loading state
-  if (authLoading || isFetchingProject) {
+  const isDashboardLoading =
+    authLoading || (user?.role !== "lecturer" && isFetchingProject);
+
+  if (isDashboardLoading) {
     return (
       <div className="min-h-screen bg-[#F6F1E8] flex flex-col items-center justify-center">
         <Loader2 className="w-7 h-7 animate-spin text-[#D97757]" />
@@ -354,7 +391,8 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Hero Thesis Project Card */}
-                <div className="bg-white rounded-3xl border border-[#E0D9CE] p-7 sm:p-9 shadow-xs relative overflow-hidden">
+                <ScrollReveal delay={0}>
+                <div className="bg-white rounded-3xl border border-[#E0D9CE] p-7 sm:p-9 shadow-xs relative overflow-hidden card-hover-lift">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-6">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2.5 mb-3.5">
@@ -430,11 +468,13 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 </div>
+                </ScrollReveal>
 
                 {/* 2-Column Core Action Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
                   {/* Left Column (7 Cols): Documents & Knowledge Base (Phase 5 Bridge) */}
-                  <div className="lg:col-span-7 bg-white rounded-3xl border border-[#E0D9CE] p-7 shadow-xs flex flex-col justify-between">
+                  <ScrollReveal delay={70} className="lg:col-span-7 flex">
+                  <div className="w-full bg-white rounded-3xl border border-[#E0D9CE] p-7 shadow-xs flex flex-col justify-between card-hover-lift">
                     <div>
                       <div className="flex items-center justify-between mb-5">
                         <div className="flex items-center gap-3">
@@ -503,9 +543,11 @@ export default function DashboardPage() {
                       </span>
                     </button>
                   </div>
+                  </ScrollReveal>
 
                   {/* Right Column (5 Cols): Practice Room Launchpad (Phase 6 & 7 Bridge) */}
-                  <div className="lg:col-span-5 bg-gradient-to-b from-[#1C1B1A] to-[#2B2926] text-white rounded-3xl p-7 shadow-md flex flex-col justify-between relative overflow-hidden">
+                  <ScrollReveal delay={130} className="lg:col-span-5 flex">
+                  <div className="w-full bg-gradient-to-b from-[#1C1B1A] to-[#2B2926] text-white rounded-3xl p-7 shadow-md flex flex-col justify-between relative overflow-hidden card-hover-lift">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-[#D97757]/15 rounded-full blur-2xl pointer-events-none" />
 
                     <div className="relative z-10">
@@ -564,22 +606,27 @@ export default function DashboardPage() {
                       </button>
                     </div>
                   </div>
+                  </ScrollReveal>
                 </div>
 
                 {/* Phase 6: Knowledge Profile & Defense Prediction Section */}
-                <KnowledgeProfileSection
-                  projectId={project.id}
-                  hasDocuments={project.documents_count > 0}
-                />
-
-                {/* Phase 7: Practice Sessions Section (Question Generation & Session History) */}
-                <div id="practice-sessions-section">
-                  <PracticeSessionsSection
+                <ScrollReveal delay={60}>
+                  <KnowledgeProfileSection
                     projectId={project.id}
                     hasDocuments={project.documents_count > 0}
-                    documentsCount={project.documents_count}
                   />
-                </div>
+                </ScrollReveal>
+
+                {/* Phase 7: Practice Sessions Section (Question Generation & Session History) */}
+                <ScrollReveal delay={60}>
+                  <div id="practice-sessions-section">
+                    <PracticeSessionsSection
+                      projectId={project.id}
+                      hasDocuments={project.documents_count > 0}
+                      documentsCount={project.documents_count}
+                    />
+                  </div>
+                </ScrollReveal>
               </div>
             )}
           </>
@@ -731,7 +778,17 @@ export default function DashboardPage() {
             isOpen={isDocModalOpen}
             onClose={() => setIsDocModalOpen(false)}
             onDocumentsChange={(newCount) => {
-              setProject((prev) => (prev ? { ...prev, documents_count: newCount } : null));
+              setProject((prev) => {
+                if (!prev) return null;
+                const updated = { ...prev, documents_count: newCount };
+                if (user) {
+                  setCachedData(`dashboard:${user.id}`, {
+                    project: updated,
+                    lecturers,
+                  });
+                }
+                return updated;
+              });
             }}
           />
         )}

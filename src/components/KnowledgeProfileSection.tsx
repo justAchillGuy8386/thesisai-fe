@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Sparkles,
   RefreshCw,
@@ -15,8 +15,14 @@ import {
 import {
   knowledgeProfileService,
   KnowledgeProfileResponse,
-  AnticipatedQuestion,
 } from "@/services/knowledgeProfileService";
+import ScrollReveal from "@/components/ScrollReveal";
+import {
+  getCachedData,
+  setCachedData,
+  readSessionState,
+  writeSessionState,
+} from "@/lib/pageStateCache";
 
 interface KnowledgeProfileSectionProps {
   projectId: number;
@@ -27,34 +33,60 @@ export function KnowledgeProfileSection({
   projectId,
   hasDocuments,
 }: KnowledgeProfileSectionProps) {
-  const [profile, setProfile] = useState<KnowledgeProfileResponse | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [generating, setGenerating] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [expandedQuestionIdx, setExpandedQuestionIdx] = useState<number | null>(null);
-  const [selectedRole, setSelectedRole] = useState<string>("ALL");
+  const cacheKey = `kp:${projectId}`;
+  const uiStateKey = `kp_ui:${projectId}`;
+  const initialCachedProfile = getCachedData<KnowledgeProfileResponse | null>(
+    cacheKey
+  );
 
-  const fetchProfile = useCallback(async () => {
-    try {
-      setError(null);
-      const data = await knowledgeProfileService.getKnowledgeProfile(projectId);
-      setProfile(data);
-      if (data?.status === "generating") {
-        setGenerating(true);
-      } else {
-        setGenerating(false);
-      }
-    } catch (err: any) {
-      console.error("Failed to load knowledge profile:", err);
-      setError("Không thể tải hồ sơ tri thức.");
-    } finally {
-      setLoading(false);
-    }
-  }, [projectId]);
+  const [profile, setProfile] = useState<KnowledgeProfileResponse | null>(
+    () => initialCachedProfile
+  );
+  const [generating, setGenerating] = useState<boolean>(
+    () => initialCachedProfile?.status === "generating"
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [expandedQuestionIdx, setExpandedQuestionIdx] = useState<number | null>(
+    () =>
+      readSessionState<{ selectedRole: string; expandedQuestionIdx: number | null }>(
+        uiStateKey,
+        { selectedRole: "ALL", expandedQuestionIdx: null }
+      ).expandedQuestionIdx
+  );
+  const [selectedRole, setSelectedRole] = useState<string>(
+    () =>
+      readSessionState<{ selectedRole: string; expandedQuestionIdx: number | null }>(
+        uiStateKey,
+        { selectedRole: "ALL", expandedQuestionIdx: null }
+      ).selectedRole
+  );
 
   useEffect(() => {
-    fetchProfile();
-  }, [fetchProfile]);
+    writeSessionState(uiStateKey, { selectedRole, expandedQuestionIdx });
+  }, [uiStateKey, selectedRole, expandedQuestionIdx]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadProfile = async () => {
+      try {
+        const data = await knowledgeProfileService.getKnowledgeProfile(projectId);
+        if (cancelled) return;
+        setError(null);
+        setProfile(data);
+        setCachedData(`kp:${projectId}`, data);
+        setGenerating(data?.status === "generating");
+      } catch (err: unknown) {
+        if (cancelled) return;
+        console.error("Failed to load knowledge profile:", err);
+        setError("Không thể tải hồ sơ tri thức.");
+      }
+    };
+
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
 
   // Polling while generating
   useEffect(() => {
@@ -64,6 +96,7 @@ export function KnowledgeProfileSection({
         const data = await knowledgeProfileService.getKnowledgeProfile(projectId);
         if (data && data.status !== "generating") {
           setProfile(data);
+          setCachedData(`kp:${projectId}`, data);
           setGenerating(false);
         }
       }, 3000);
@@ -80,8 +113,13 @@ export function KnowledgeProfileSection({
       setError(null);
       const res = await knowledgeProfileService.generateKnowledgeProfile(projectId, force);
       setProfile(res);
-    } catch (err: any) {
-      setError(err.message || "Lỗi khi kích hoạt tổng hợp hồ sơ tri thức.");
+      setCachedData(`kp:${projectId}`, res);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Lỗi khi kích hoạt tổng hợp hồ sơ tri thức."
+      );
       setGenerating(false);
     }
   };
@@ -326,9 +364,12 @@ export function KnowledgeProfileSection({
               {filteredQuestions.map((q, idx) => {
                 const isExpanded = expandedQuestionIdx === idx;
                 return (
+                  <ScrollReveal
+                    key={`${q.role}-${idx}`}
+                    delay={Math.min(idx % 4, 3) * 45}
+                  >
                   <div
-                    key={idx}
-                    className="p-4 rounded-xl border border-neutral-200 hover:border-neutral-300 transition-all bg-white shadow-2xs space-y-3"
+                    className="p-4 rounded-xl border border-neutral-200 hover:border-[#D97757]/40 transition-all bg-white shadow-2xs space-y-3 card-hover-lift"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1.5 flex-1">
@@ -375,6 +416,7 @@ export function KnowledgeProfileSection({
                       </div>
                     )}
                   </div>
+                  </ScrollReveal>
                 );
               })}
             </div>

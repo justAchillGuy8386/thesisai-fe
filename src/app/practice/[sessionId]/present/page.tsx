@@ -28,6 +28,7 @@ import {
   SlideTranscriptItem,
 } from "@/services/practiceService";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
+import { markBackRestoreTarget } from "@/lib/pageStateCache";
 
 const PRESENTATION_AUDIO_BITRATE = 48000; // 48 kbps Opus (~7.2 MB for 20 min)
 
@@ -451,6 +452,8 @@ function PresentationRoomContent() {
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/dashboard"
+              scroll={false}
+              onClick={() => markBackRestoreTarget("/dashboard")}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EAE4D9] text-xs sm:text-sm text-[#5C564E] hover:bg-[#FAF7F2] shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />

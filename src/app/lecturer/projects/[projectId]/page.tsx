@@ -24,7 +24,13 @@ import {
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import LearningProgressChart from "@/components/practice/LearningProgressChart";
+import ScrollReveal from "@/components/ScrollReveal";
 import { useAuth } from "@/context/AuthContext";
+import {
+  getCachedData,
+  markBackRestoreTarget,
+  setCachedData,
+} from "@/lib/pageStateCache";
 import {
   projectService,
   Project,
@@ -60,15 +66,39 @@ function LecturerProjectDetailContent() {
     ? params.projectId[0]
     : params?.projectId;
   const projectId = rawId ? parseInt(rawId, 10) : NaN;
+  const cacheKey = Number.isFinite(projectId)
+    ? `lecturer_project:${projectId}`
+    : "";
+  const initialCache = cacheKey
+    ? getCachedData<{
+        project: Project;
+        documents: DocumentItem[];
+        profile: KnowledgeProfileResponse | null;
+        sessions: PracticeSessionListItem[];
+        progressCurve: ProjectProgressCurveResponse | null;
+      }>(cacheKey)
+    : null;
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [documents, setDocuments] = useState<DocumentItem[]>([]);
-  const [profile, setProfile] = useState<KnowledgeProfileResponse | null>(null);
-  const [sessions, setSessions] = useState<PracticeSessionListItem[]>([]);
+  const [project, setProject] = useState<Project | null>(
+    () => initialCache?.project ?? null
+  );
+  const [documents, setDocuments] = useState<DocumentItem[]>(
+    () => initialCache?.documents ?? []
+  );
+  const [profile, setProfile] = useState<KnowledgeProfileResponse | null>(
+    () => initialCache?.profile ?? null
+  );
+  const [sessions, setSessions] = useState<PracticeSessionListItem[]>(
+    () => initialCache?.sessions ?? []
+  );
   const [progressCurve, setProgressCurve] =
-    useState<ProjectProgressCurveResponse | null>(null);
+    useState<ProjectProgressCurveResponse | null>(
+      () => initialCache?.progressCurve ?? null
+    );
   const [error, setError] = useState<string | null>(null);
-  const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
+  const [loadedProjectId, setLoadedProjectId] = useState<number | null>(
+    () => (initialCache && Number.isFinite(projectId) ? projectId : null)
+  );
   const [downloadingDocId, setDownloadingDocId] = useState<number | null>(null);
 
   // Redirect unauthenticated or non-lecturer users
@@ -107,14 +137,25 @@ function LecturerProjectDetailContent() {
 
         if (cancelled) return;
 
-        setDocuments(
-          docsRes.status === "fulfilled" ? docsRes.value.documents : []
-        );
-        setProfile(kpRes.status === "fulfilled" ? kpRes.value : null);
-        setSessions(sessRes.status === "fulfilled" ? sessRes.value : []);
-        setProgressCurve(
-          curveRes.status === "fulfilled" ? curveRes.value : null
-        );
+        const nextDocs =
+          docsRes.status === "fulfilled" ? docsRes.value.documents : [];
+        const nextProfile = kpRes.status === "fulfilled" ? kpRes.value : null;
+        const nextSessions =
+          sessRes.status === "fulfilled" ? sessRes.value : [];
+        const nextCurve =
+          curveRes.status === "fulfilled" ? curveRes.value : null;
+
+        setDocuments(nextDocs);
+        setProfile(nextProfile);
+        setSessions(nextSessions);
+        setProgressCurve(nextCurve);
+        setCachedData(`lecturer_project:${projectId}`, {
+          project: proj,
+          documents: nextDocs,
+          profile: nextProfile,
+          sessions: nextSessions,
+          progressCurve: nextCurve,
+        });
       } catch (err: unknown) {
         if (!cancelled) {
           setProject(null);
@@ -221,6 +262,8 @@ function LecturerProjectDetailContent() {
         <div>
           <Link
             href="/dashboard"
+            scroll={false}
+            onClick={() => markBackRestoreTarget("/dashboard")}
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#5C564E] hover:text-[#D97757] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -229,6 +272,7 @@ function LecturerProjectDetailContent() {
         </div>
 
         {/* 1. Student & Project Header */}
+        <ScrollReveal delay={0}>
         <section className="bg-white rounded-3xl border border-[#EAE4D9] p-6 sm:p-8 shadow-xs">
           <div className="flex flex-wrap items-center gap-2.5 mb-3">
             <span
@@ -274,8 +318,10 @@ function LecturerProjectDetailContent() {
             </p>
           )}
         </section>
+        </ScrollReveal>
 
         {/* 2. Uploaded Documents (Read-only + Authenticated View/Download) */}
+        <ScrollReveal delay={60}>
         <section className="bg-white rounded-3xl border border-[#EAE4D9] p-6 sm:p-8 shadow-xs">
           <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#F0EBE1]">
             <div>
@@ -378,8 +424,10 @@ function LecturerProjectDetailContent() {
             </div>
           )}
         </section>
+        </ScrollReveal>
 
         {/* 3. Compact Read-only Knowledge Profile Summary */}
+        <ScrollReveal delay={60}>
         <section className="bg-white rounded-3xl border border-[#EAE4D9] p-6 sm:p-8 shadow-xs">
           <div className="pb-4 border-b border-[#F0EBE1]">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97757] mb-1">
@@ -442,8 +490,10 @@ function LecturerProjectDetailContent() {
             </div>
           )}
         </section>
+        </ScrollReveal>
 
         {/* 4. Progress Curve + Practice Sessions History */}
+        <ScrollReveal delay={60}>
         <section className="bg-white rounded-3xl border border-[#EAE4D9] p-6 sm:p-8 shadow-xs">
           <div className="pb-5 border-b border-[#F0EBE1]">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97757] mb-1">
@@ -465,7 +515,7 @@ function LecturerProjectDetailContent() {
                 <LearningProgressChart curve={progressCurve} />
 
                 <div className="space-y-3">
-                  {sessions.map((s) => {
+                  {sessions.map((s, idx) => {
                     const isPartialFailed = s.status === "partial_failed";
                     const isCompleted = s.status === "completed";
                     const progressPct =
@@ -476,9 +526,9 @@ function LecturerProjectDetailContent() {
                         : 0;
 
                     return (
+                      <ScrollReveal key={s.id} delay={Math.min(idx % 5, 4) * 45}>
                       <div
-                        key={s.id}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 transition-all"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 card-hover-lift"
                       >
                         <div className="flex items-start gap-3.5">
                           <div
@@ -566,6 +616,7 @@ function LecturerProjectDetailContent() {
                           </Link>
                         </div>
                       </div>
+                      </ScrollReveal>
                     );
                   })}
                 </div>
@@ -573,6 +624,7 @@ function LecturerProjectDetailContent() {
             )}
           </div>
         </section>
+        </ScrollReveal>
       </main>
     </div>
   );

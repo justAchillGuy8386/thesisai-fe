@@ -20,6 +20,8 @@ import {
 } from "@/services/lecturerService";
 import { STATUS_CONFIG, ProjectStatus } from "@/services/projectService";
 import { formatVnDateShort } from "@/lib/dateUtils";
+import ScrollReveal from "@/components/ScrollReveal";
+import { getCachedData, setCachedData } from "@/lib/pageStateCache";
 
 interface LecturerDashboardSectionProps {
   lecturerName: string;
@@ -41,9 +43,14 @@ function formatDateShort(dateStr: string | null | undefined): string {
 export default function LecturerDashboardSection({
   lecturerName,
 }: LecturerDashboardSectionProps) {
-  const [data, setData] = useState<LecturerProjectsResponse | null>(null);
+  const cacheKey = `lecturer_overview:${lecturerName}`;
+  const initialCache = getCachedData<LecturerProjectsResponse>(cacheKey);
+
+  const [data, setData] = useState<LecturerProjectsResponse | null>(
+    () => initialCache
+  );
   const [error, setError] = useState<string | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isLoaded, setIsLoaded] = useState<boolean>(() => Boolean(initialCache));
 
   useEffect(() => {
     let cancelled = false;
@@ -53,6 +60,7 @@ export default function LecturerDashboardSection({
         const res = await lecturerService.getAssignedProjects();
         if (!cancelled) {
           setData(res);
+          setCachedData(cacheKey, res);
           setError(null);
         }
       } catch (err: unknown) {
@@ -74,7 +82,7 @@ export default function LecturerDashboardSection({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [cacheKey]);
 
   if (!isLoaded) {
     return (
@@ -102,6 +110,7 @@ export default function LecturerDashboardSection({
   return (
     <div className="space-y-6">
       {/* Header + 3 compact KPI pills */}
+      <ScrollReveal delay={0}>
       <div className="bg-white rounded-3xl border border-[#EAE4D9] p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
@@ -145,6 +154,7 @@ export default function LecturerDashboardSection({
           )}
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Assigned Projects List */}
       {projects.length === 0 ? (
@@ -161,7 +171,7 @@ export default function LecturerDashboardSection({
         </div>
       ) : (
         <div className="space-y-3.5">
-          {projects.map((p) => {
+          {projects.map((p, idx) => {
             const stCfg =
               STATUS_CONFIG[p.status as ProjectStatus] ?? STATUS_CONFIG.PLANNING;
             const hasScore =
@@ -169,9 +179,9 @@ export default function LecturerDashboardSection({
             const delta = p.score_delta;
 
             return (
+              <ScrollReveal key={p.project_id} delay={Math.min(idx % 5, 4) * 50}>
               <div
-                key={p.project_id}
-                className="bg-white rounded-3xl border border-[#EAE4D9] hover:border-[#D97757]/50 p-5 sm:p-6 transition-all shadow-2xs"
+                className="bg-white rounded-3xl border border-[#EAE4D9] hover:border-[#D97757]/50 p-5 sm:p-6 shadow-2xs card-hover-lift"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   {/* Left: Student & Project Identity + Key Metrics */}
@@ -295,6 +305,7 @@ export default function LecturerDashboardSection({
                   </div>
                 </div>
               </div>
+              </ScrollReveal>
             );
           })}
         </div>

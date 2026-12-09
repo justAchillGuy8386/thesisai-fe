@@ -25,6 +25,8 @@ import {
 } from "@/services/practiceService";
 import { documentService, DocumentItem } from "@/services/documentService";
 import LearningProgressChart from "@/components/practice/LearningProgressChart";
+import ScrollReveal from "@/components/ScrollReveal";
+import { getCachedData, setCachedData } from "@/lib/pageStateCache";
 import { formatVnDateTime } from "@/lib/dateUtils";
 import { ApiError, ApiErrorDetail } from "@/lib/api";
 
@@ -58,14 +60,32 @@ export default function PracticeSessionsSection({
   documentsCount,
 }: PracticeSessionsSectionProps) {
   const router = useRouter();
-  const [sessions, setSessions] = useState<PracticeSessionListItem[]>([]);
-  const [slideDocs, setSlideDocs] = useState<DocumentItem[]>([]);
-  const [selectedSlideDocId, setSelectedSlideDocId] = useState<number | null>(null);
+  const initialCache = projectId
+    ? getCachedData<{
+        sessions: PracticeSessionListItem[];
+        progressCurve: ProjectProgressCurveResponse | null;
+        slideDocs: DocumentItem[];
+      }>(`practice_sessions:${projectId}`)
+    : null;
+
+  const [sessions, setSessions] = useState<PracticeSessionListItem[]>(
+    () => initialCache?.sessions ?? []
+  );
+  const [slideDocs, setSlideDocs] = useState<DocumentItem[]>(
+    () => initialCache?.slideDocs ?? []
+  );
+  const [selectedSlideDocId, setSelectedSlideDocId] = useState<number | null>(
+    () => initialCache?.slideDocs?.[0]?.id ?? null
+  );
   const [isSlidePickerOpen, setIsSlidePickerOpen] = useState(false);
   const [isCreatingSlideSession, setIsCreatingSlideSession] = useState(false);
   const [progressCurve, setProgressCurve] =
-    useState<ProjectProgressCurveResponse | null>(null);
-  const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
+    useState<ProjectProgressCurveResponse | null>(
+      () => initialCache?.progressCurve ?? null
+    );
+  const [loadedProjectId, setLoadedProjectId] = useState<number | null>(
+    () => (initialCache ? projectId : null)
+  );
   const [isCreating, setIsCreating] = useState(false);
   const [createErrorState, setCreateErrorState] = useState<{
     projectId: number;
@@ -98,26 +118,28 @@ export default function PracticeSessionsSection({
 
         if (cancelled) return;
 
-        if (sessionsRes.status === "fulfilled") {
-          setSessions(sessionsRes.value);
-        } else {
-          setSessions([]);
-        }
+        const nextSessions =
+          sessionsRes.status === "fulfilled" ? sessionsRes.value : [];
+        const nextCurve =
+          curveRes.status === "fulfilled" ? curveRes.value : null;
+        const nextSlideDocs =
+          docsRes.status === "fulfilled"
+            ? extractActiveSlideDocs(docsRes.value.documents)
+            : [];
 
-        if (curveRes.status === "fulfilled") {
-          setProgressCurve(curveRes.value);
-        } else {
-          setProgressCurve(null);
-        }
-
-        if (docsRes.status === "fulfilled") {
-          const activeSlideFiles = extractActiveSlideDocs(docsRes.value.documents);
-          setSlideDocs(activeSlideFiles);
-          setSelectedSlideDocId(activeSlideFiles[0]?.id ?? null);
-        } else {
-          setSlideDocs([]);
-          setSelectedSlideDocId(null);
-        }
+        setSessions(nextSessions);
+        setProgressCurve(nextCurve);
+        setSlideDocs(nextSlideDocs);
+        setSelectedSlideDocId((prev) =>
+          prev && nextSlideDocs.some((d) => d.id === prev)
+            ? prev
+            : nextSlideDocs[0]?.id ?? null
+        );
+        setCachedData(`practice_sessions:${projectId}`, {
+          sessions: nextSessions,
+          progressCurve: nextCurve,
+          slideDocs: nextSlideDocs,
+        });
       } finally {
         if (!cancelled) {
           setLoadedProjectId(projectId);
@@ -409,7 +431,7 @@ export default function PracticeSessionsSection({
           <>
             <LearningProgressChart curve={progressCurve} />
             <div className="space-y-3">
-            {sessions.map((s) => {
+            {sessions.map((s, idx) => {
               const isPresentation = s.mode === "full_presentation";
               const isPartialFailed = s.status === "partial_failed";
               const isCompleted = s.status === "completed";
@@ -420,9 +442,9 @@ export default function PracticeSessionsSection({
                   : 0;
 
               return (
+                <ScrollReveal key={s.id} delay={Math.min(idx % 5, 4) * 45}>
                 <div
-                  key={s.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 transition-all duration-200"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 card-hover-lift"
                 >
                   <div className="flex items-start gap-3.5">
                     <div
@@ -542,6 +564,7 @@ export default function PracticeSessionsSection({
                     </button>
                   </div>
                 </div>
+                </ScrollReveal>
               );
             })}
             </div>

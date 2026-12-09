@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { User, api } from "@/lib/api";
+import { clearAllPageState } from "@/lib/pageStateCache";
 
 interface AuthContextType {
   user: User | null;
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = (newToken: string, newUser: User) => {
+    clearAllPageState();
     setToken(newToken);
     setUser(newUser);
     try {
@@ -52,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    clearAllPageState();
     setToken(null);
     setUser(null);
     try {

@@ -35,6 +35,14 @@ import {
 } from "@/services/practiceService";
 import { lecturerService } from "@/services/lecturerService";
 import { AuthenticatedAudioPlayer } from "@/components/practice/AuthenticatedAudioPlayer";
+import ScrollReveal from "@/components/ScrollReveal";
+import {
+  getCachedData,
+  markBackRestoreTarget,
+  readSessionState,
+  setCachedData,
+  writeSessionState,
+} from "@/lib/pageStateCache";
 import { formatVnDateTime } from "@/lib/dateUtils";
 
 function formatShortDateTime(dateStr: string | null | undefined): string {
@@ -142,7 +150,7 @@ function QuestionReportCard({
   return (
     <article
       id={`report-q-${item.order_index}`}
-      className={`scroll-mt-24 bg-white rounded-3xl border p-5 sm:p-7 shadow-xs space-y-5 ${
+      className={`scroll-mt-24 bg-white rounded-3xl border p-5 sm:p-7 shadow-xs space-y-5 card-hover-lift ${
         isFailed ? "border-rose-200" : "border-[#EAE4D9]"
       }`}
     >
@@ -480,13 +488,37 @@ function SessionReportContent() {
   const { user } = useAuth();
   const sessionId = Number(params?.sessionId);
   const isLecturer = user?.role === "lecturer";
+  const cacheKey =
+    sessionId && !isNaN(sessionId) ? `session_report:${sessionId}` : "";
+  const filterKey =
+    sessionId && !isNaN(sessionId) ? `report_filter:${sessionId}` : "";
+  const initialCachedReport = cacheKey
+    ? getCachedData<SessionReportResponse>(cacheKey)
+    : null;
 
-  const [report, setReport] = useState<SessionReportResponse | null>(null);
-  const [loadedSessionId, setLoadedSessionId] = useState<number | null>(null);
+  const [report, setReport] = useState<SessionReportResponse | null>(
+    () => initialCachedReport
+  );
+  const [loadedSessionId, setLoadedSessionId] = useState<number | null>(() =>
+    initialCachedReport && sessionId && !isNaN(sessionId) ? sessionId : null
+  );
   const [isPurgingAll, setIsPurgingAll] = useState(false);
-  const [filterMode, setFilterMode] = useState<"all" | "completed" | "attention">("all");
-  const [noteDraft, setNoteDraft] = useState("");
+  const [filterMode, setFilterMode] = useState<"all" | "completed" | "attention">(
+    () =>
+      filterKey
+        ? readSessionState<"all" | "completed" | "attention">(filterKey, "all")
+        : "all"
+  );
+  const [noteDraft, setNoteDraft] = useState(
+    () => initialCachedReport?.lecturer_note ?? ""
+  );
   const [isSavingNote, setIsSavingNote] = useState(false);
+
+  useEffect(() => {
+    if (filterKey) {
+      writeSessionState(filterKey, filterMode);
+    }
+  }, [filterKey, filterMode]);
 
   const isLoading = Boolean(sessionId && !isNaN(sessionId)) && loadedSessionId !== sessionId;
 
@@ -496,6 +528,7 @@ function SessionReportContent() {
       try {
         const data = await practiceService.getSessionReport(sessionId);
         setReport(data);
+        setCachedData(`session_report:${sessionId}`, data);
         if (!silent) {
           setNoteDraft(data.lecturer_note ?? "");
         }
@@ -524,6 +557,7 @@ function SessionReportContent() {
         const data = await practiceService.getSessionReport(sessionId);
         if (cancelled) return;
         setReport(data);
+        setCachedData(`session_report:${sessionId}`, data);
         setNoteDraft(data.lecturer_note ?? "");
       } catch (err: unknown) {
         if (cancelled) return;
@@ -652,6 +686,12 @@ function SessionReportContent() {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href={isLecturer ? `/lecturer/projects/${report.project_id}` : "/dashboard"}
+            scroll={false}
+            onClick={() =>
+              markBackRestoreTarget(
+                isLecturer ? `/lecturer/projects/${report.project_id}` : "/dashboard"
+              )
+            }
             className="w-9 h-9 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] flex items-center justify-center text-[#5C564E] transition-colors shrink-0"
             title={isLecturer ? "Quay lại hồ sơ sinh viên" : "Quay lại Bảng điều khiển"}
           >
@@ -689,6 +729,10 @@ function SessionReportContent() {
         {isLecturer ? (
           <Link
             href={`/lecturer/projects/${report.project_id}`}
+            scroll={false}
+            onClick={() =>
+              markBackRestoreTarget(`/lecturer/projects/${report.project_id}`)
+            }
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors shrink-0"
           >
             <User className="w-3.5 h-3.5 text-[#D97757]" />
@@ -697,6 +741,10 @@ function SessionReportContent() {
         ) : (
           <Link
             href={`/practice/${report.session_id}`}
+            scroll={false}
+            onClick={() =>
+              markBackRestoreTarget(`/practice/${report.session_id}`)
+            }
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors shrink-0"
           >
             <Mic className="w-3.5 h-3.5 text-[#D97757]" />
@@ -754,14 +802,18 @@ function SessionReportContent() {
           </div>
 
           <div className="space-y-4">
-            {visibleQuestions.map((q) => (
-              <QuestionReportCard
+            {visibleQuestions.map((q, idx) => (
+              <ScrollReveal
                 key={q.question_id}
-                sessionId={report.session_id}
-                item={q}
-                readOnly={isLecturer}
-                onAudioPurged={() => fetchReport(true)}
-              />
+                delay={Math.min(idx % 4, 3) * 45}
+              >
+                <QuestionReportCard
+                  sessionId={report.session_id}
+                  item={q}
+                  readOnly={isLecturer}
+                  onAudioPurged={() => fetchReport(true)}
+                />
+              </ScrollReveal>
             ))}
           </div>
         </section>
