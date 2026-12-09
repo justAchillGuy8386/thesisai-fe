@@ -14,6 +14,8 @@ import {
   HelpCircle,
   AlertCircle,
   MessageSquare,
+  Presentation,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -21,6 +23,7 @@ import {
   PracticeSessionListItem,
   ProjectProgressCurveResponse,
 } from "@/services/practiceService";
+import { documentService, DocumentItem } from "@/services/documentService";
 import LearningProgressChart from "@/components/practice/LearningProgressChart";
 import { formatVnDateTime } from "@/lib/dateUtils";
 import { ApiError, ApiErrorDetail } from "@/lib/api";
@@ -28,14 +31,38 @@ import { ApiError, ApiErrorDetail } from "@/lib/api";
 interface PracticeSessionsSectionProps {
   projectId: number;
   hasDocuments: boolean;
+  documentsCount?: number;
+}
+
+function extractActiveSlideDocs(documents: DocumentItem[]): DocumentItem[] {
+  const activeSlideFiles = documents.filter((d) => {
+    if (d.is_archived) return false;
+    const lower = d.original_filename.toLowerCase();
+    return (
+      lower.endsWith(".pptx") ||
+      lower.endsWith(".ppt") ||
+      lower.endsWith(".pdf")
+    );
+  });
+  activeSlideFiles.sort((a, b) => {
+    const aPpt = a.original_filename.toLowerCase().endsWith(".pdf") ? 1 : 0;
+    const bPpt = b.original_filename.toLowerCase().endsWith(".pdf") ? 1 : 0;
+    return aPpt - bPpt;
+  });
+  return activeSlideFiles;
 }
 
 export default function PracticeSessionsSection({
   projectId,
   hasDocuments,
+  documentsCount,
 }: PracticeSessionsSectionProps) {
   const router = useRouter();
   const [sessions, setSessions] = useState<PracticeSessionListItem[]>([]);
+  const [slideDocs, setSlideDocs] = useState<DocumentItem[]>([]);
+  const [selectedSlideDocId, setSelectedSlideDocId] = useState<number | null>(null);
+  const [isSlidePickerOpen, setIsSlidePickerOpen] = useState(false);
+  const [isCreatingSlideSession, setIsCreatingSlideSession] = useState(false);
   const [progressCurve, setProgressCurve] =
     useState<ProjectProgressCurveResponse | null>(null);
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
@@ -63,9 +90,10 @@ export default function PracticeSessionsSection({
 
     const loadData = async () => {
       try {
-        const [sessionsRes, curveRes] = await Promise.allSettled([
+        const [sessionsRes, curveRes, docsRes] = await Promise.allSettled([
           practiceService.listPracticeSessions(projectId),
           practiceService.getProjectProgressCurve(projectId),
+          documentService.getDocuments(projectId),
         ]);
 
         if (cancelled) return;
@@ -81,6 +109,15 @@ export default function PracticeSessionsSection({
         } else {
           setProgressCurve(null);
         }
+
+        if (docsRes.status === "fulfilled") {
+          const activeSlideFiles = extractActiveSlideDocs(docsRes.value.documents);
+          setSlideDocs(activeSlideFiles);
+          setSelectedSlideDocId(activeSlideFiles[0]?.id ?? null);
+        } else {
+          setSlideDocs([]);
+          setSelectedSlideDocId(null);
+        }
       } finally {
         if (!cancelled) {
           setLoadedProjectId(projectId);
@@ -93,7 +130,7 @@ export default function PracticeSessionsSection({
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, documentsCount]);
 
   const handleCreateSession = async () => {
     if (!hasDocuments) {
@@ -161,6 +198,76 @@ export default function PracticeSessionsSection({
     }
   };
 
+  const handleStartPresentationSession = async (docIdOverride?: number) => {
+    const targetDocId = docIdOverride ?? selectedSlideDocId ?? slideDocs[0]?.id;
+    if (!targetDocId) {
+      toast.warning(
+        "Vui lòng tải lên tệp slide (.pptx hoặc .pdf) trong mục Tài liệu để bắt đầu thuyết trình."
+      );
+      return;
+    }
+
+    setIsCreatingSlideSession(true);
+    setCreateErrorState(null);
+    const toastId = toast.loading("Đang chuẩn bị bộ slide trình chiếu...");
+    try {
+      const newSession = await practiceService.createPracticeSession(
+        projectId,
+        "full_presentation",
+        12,
+        targetDocId
+      );
+      toast.dismiss(toastId);
+      const slideCount = newSession.presentation?.total_slides ?? 0;
+      toast.success(
+        `Đã mở phòng thuyết trình Phiên #${newSession.session_number ?? newSession.id} (${slideCount} slide)!`
+      );
+      setIsSlidePickerOpen(false);
+      router.push(`/practice/${newSession.id}/present`);
+    } catch (err: unknown) {
+      toast.dismiss(toastId);
+      const message =
+        err instanceof Error ? err.message : "Không thể khởi tạo phiên thuyết trình slide.";
+      setCreateErrorState({
+        projectId,
+        message,
+        canResume: false,
+        stopReason: "presentation_create_failed",
+      });
+      toast.error(message);
+    } finally {
+      setIsCreatingSlideSession(false);
+    }
+  };
+
+  const handleSlideModeClick = async () => {
+    let latestSlides = slideDocs;
+    try {
+      const docsRes = await documentService.getDocuments(projectId);
+      latestSlides = extractActiveSlideDocs(docsRes.documents);
+      setSlideDocs(latestSlides);
+      setSelectedSlideDocId((prev) =>
+        prev && latestSlides.some((d) => d.id === prev)
+          ? prev
+          : latestSlides[0]?.id ?? null
+      );
+    } catch {
+      // Fall back to already loaded slideDocs if network check fails
+    }
+
+    if (latestSlides.length === 0) {
+      toast.warning(
+        "Chưa có tệp slide (.pptx hoặc .pdf) trong đề tài. Hãy tải tệp slide lên trước."
+      );
+      return;
+    }
+    if (latestSlides.length === 1) {
+      void handleStartPresentationSession(latestSlides[0].id);
+      return;
+    }
+    setIsSlidePickerOpen((prev) => !prev);
+  };
+
   const formatDate = (dateStr: string) => formatVnDateTime(dateStr);
 
   return (
@@ -180,24 +287,79 @@ export default function PracticeSessionsSection({
           </p>
         </div>
 
-        <button
-          onClick={handleCreateSession}
-          disabled={isCreating}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#D97757] hover:bg-[#C86B4D] active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition-all shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap self-start sm:self-auto"
-        >
-          {isCreating ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Đang biên soạn câu hỏi...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4" />
-              <span>Bắt đầu phiên luyện tập mới</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+          <button
+            onClick={handleSlideModeClick}
+            disabled={isCreating || isCreatingSlideSession}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#DDD5C9] text-[#1F1E1D] text-xs sm:text-sm font-medium transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {isCreatingSlideSession ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-[#D97757]" />
+                <span>Đang mở slide...</span>
+              </>
+            ) : (
+              <>
+                <Presentation className="w-4 h-4 text-[#D97757]" />
+                <span>Thuyết trình Slide</span>
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={handleCreateSession}
+            disabled={isCreating || isCreatingSlideSession}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#D97757] hover:bg-[#C86B4D] active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition-all shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {isCreating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Đang biên soạn câu hỏi...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" />
+                <span>Bắt đầu phiên vấn đáp</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
+
+      {/* Compact slide deck picker when project has multiple PPTX/PDF files */}
+      {isSlidePickerOpen && slideDocs.length > 1 && (
+        <div className="mt-4 p-4 rounded-2xl bg-[#FAF8F5] border border-[#EAE4D9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+            <FileText className="w-4 h-4 text-[#D97757] shrink-0" />
+            <select
+              value={selectedSlideDocId ?? ""}
+              onChange={(e) => setSelectedSlideDocId(Number(e.target.value))}
+              className="w-full sm:max-w-md text-xs sm:text-sm bg-white border border-[#DDD5C9] rounded-xl px-3 py-2 text-[#1F1E1D] focus:outline-none focus:border-[#D97757]"
+            >
+              {slideDocs.map((doc) => (
+                <option key={doc.id} value={doc.id}>
+                  {doc.original_filename} (v{doc.version})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setIsSlidePickerOpen(false)}
+              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#706B63] hover:bg-[#EFE9DF] cursor-pointer"
+            >
+              Đóng
+            </button>
+            <button
+              onClick={() => void handleStartPresentationSession()}
+              disabled={isCreatingSlideSession || !selectedSlideDocId}
+              className="px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs font-medium cursor-pointer disabled:opacity-60"
+            >
+              Mở phòng thuyết trình
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Content */}
       <div className="pt-6">
@@ -248,6 +410,7 @@ export default function PracticeSessionsSection({
             <LearningProgressChart curve={progressCurve} />
             <div className="space-y-3">
             {sessions.map((s) => {
+              const isPresentation = s.mode === "full_presentation";
               const isPartialFailed = s.status === "partial_failed";
               const isCompleted = s.status === "completed";
               const isFinished = isCompleted || isPartialFailed;
@@ -318,27 +481,63 @@ export default function PracticeSessionsSection({
                           <Calendar className="w-3.5 h-3.5" />
                           {formatDate(s.started_at)}
                         </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Layers className="w-3.5 h-3.5" />
-                          {s.total_questions} câu hỏi
-                        </span>
-                        <span>
-                          Tiến độ: {s.answered_questions}/{s.total_questions} câu ({progressPct}%)
-                        </span>
+                        {isPresentation ? (
+                          <>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Presentation className="w-3.5 h-3.5" />
+                              {s.total_slides ?? 0} slide
+                            </span>
+                            {s.document_filename && (
+                              <span className="truncate max-w-[260px]">
+                                {s.document_filename}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Layers className="w-3.5 h-3.5" />
+                              {s.total_questions} câu hỏi
+                            </span>
+                            <span>
+                              Tiến độ: {s.answered_questions}/{s.total_questions} câu ({progressPct}%)
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-end sm:shrink-0">
                     <button
-                      onClick={() =>
+                      onClick={() => {
+                        if (isPresentation) {
+                          const hasRecording =
+                            Boolean(s.presentation_status) &&
+                            s.presentation_status !== "ready_to_record";
+                          router.push(
+                            hasRecording
+                              ? `/practice/${s.id}/present/report`
+                              : `/practice/${s.id}/present`
+                          );
+                          return;
+                        }
                         router.push(
                           isFinished ? `/practice/${s.id}/report` : `/practice/${s.id}`
-                        )
-                      }
+                        );
+                      }}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#DDD5C9] hover:bg-[#FAF7F2] hover:border-[#D97757] text-[#1F1E1D] text-xs sm:text-sm font-medium transition-all cursor-pointer group shadow-2xs"
                     >
-                      <span>{isFinished ? "Xem lại kết quả" : "Vào phòng luyện tập"}</span>
+                      <span>
+                        {isPresentation
+                          ? s.presentation_status &&
+                            s.presentation_status !== "ready_to_record"
+                            ? "Xem báo cáo thuyết trình"
+                            : "Mở phòng thuyết trình"
+                          : isFinished
+                          ? "Xem lại kết quả"
+                          : "Vào phòng luyện tập"}
+                      </span>
                       <ArrowRight className="w-4 h-4 text-[#D97757] group-hover:translate-x-0.5 transition-transform" />
                     </button>
                   </div>

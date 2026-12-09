@@ -78,6 +78,10 @@ function PracticeRoomContent() {
           practiceService.getPracticeSessionDetail(sessionId),
           practiceService.getSessionProgress(sessionId).catch(() => null),
         ]);
+        if (detailData.mode === "full_presentation") {
+          router.replace(`/practice/${sessionId}/present`);
+          return;
+        }
         setSession(detailData);
         if (progressData) {
           setProgress(progressData);

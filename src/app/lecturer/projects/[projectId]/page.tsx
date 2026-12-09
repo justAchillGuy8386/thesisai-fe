@@ -532,20 +532,33 @@ function LecturerProjectDetailContent() {
                                 <Calendar className="w-3.5 h-3.5" />
                                 {formatDateTime(s.started_at)}
                               </span>
-                              <span className="inline-flex items-center gap-1.5">
-                                <Layers className="w-3.5 h-3.5" />
-                                {s.total_questions} câu hỏi
-                              </span>
-                              <span>
-                                Đã trả lời: {s.answered_questions}/{s.total_questions} ({progressPct}%)
-                              </span>
+                              {s.mode === "full_presentation" ? (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Layers className="w-3.5 h-3.5" />
+                                  Thuyết trình Slide ({s.total_slides ?? 0} slide)
+                                </span>
+                              ) : (
+                                <>
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Layers className="w-3.5 h-3.5" />
+                                    {s.total_questions} câu hỏi
+                                  </span>
+                                  <span>
+                                    Đã trả lời: {s.answered_questions}/{s.total_questions} ({progressPct}%)
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
 
                         <div className="flex items-center justify-end sm:shrink-0">
                           <Link
-                            href={`/practice/${s.id}/report`}
+                            href={
+                              s.mode === "full_presentation"
+                                ? `/practice/${s.id}/present/report`
+                                : `/practice/${s.id}/report`
+                            }
                             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#DDD5C9] hover:border-[#D97757] text-[#1F1E1D] text-xs sm:text-sm font-medium transition-all group"
                           >
                             <span>Xem báo cáo &amp; Ghi chú</span>

@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, API_BASE_URL } from "@/lib/api";
 
 export interface QuestionResponse {
   id: number;
@@ -23,6 +23,162 @@ export interface QuestionResponse {
   created_at: string;
 }
 
+export interface PresentationSlideItem {
+  slide_index: number;
+  title?: string | null;
+  has_text: boolean;
+  image_url: string;
+}
+
+export interface SlideEventInput {
+  slide_index: number;
+  elapsed_ms: number;
+  event_type?: string;
+}
+
+export interface SlideVisitItem {
+  visit_index: number;
+  slide_index: number;
+  start_ms: number;
+  end_ms: number;
+  duration_ms: number;
+  duration_seconds: number;
+}
+
+export interface SlideTimingSummaryItem {
+  slide_index: number;
+  total_duration_ms: number;
+  total_duration_seconds: number;
+  visit_count: number;
+  revisit_count: number;
+  skipped: boolean;
+}
+
+export interface PresentationTimingMetrics {
+  total_duration_ms: number;
+  total_duration_seconds: number;
+  total_slides: number;
+  visited_slides_count: number;
+  total_visits: number;
+  skipped_slides: number[];
+  revisited_slides: number[];
+  visits: SlideVisitItem[];
+  per_slide: SlideTimingSummaryItem[];
+}
+
+export interface SlideVisitTranscriptItem {
+  visit_index: number;
+  start_ms: number;
+  end_ms: number;
+  duration_seconds: number;
+  text: string;
+  word_count: number;
+  segments: TranscriptSegment[];
+}
+
+export interface SlideTranscriptItem {
+  slide_index: number;
+  total_duration_seconds: number;
+  visit_count: number;
+  revisit_count: number;
+  skipped: boolean;
+  word_count: number;
+  full_text: string;
+  visits: SlideVisitTranscriptItem[];
+}
+
+export interface PresentationThesisCitation {
+  chunk_id: number;
+  document_filename: string;
+  page_number?: number | null;
+  section_title?: string | null;
+  snippet: string;
+  similarity?: number | null;
+}
+
+export interface PresentationSlideFeedbackItem {
+  slide_index: number;
+  slide_title?: string | null;
+  has_slide_text: boolean;
+  skipped: boolean;
+  duration_seconds: number;
+  visit_count: number;
+  word_count: number;
+  audio_start_ms?: number | null;
+  audio_end_ms?: number | null;
+  evidence_status: string;
+  evidence_note?: string | null;
+  alignment_status: string;
+  comment: string;
+  suggestion: string;
+  thesis_citations: PresentationThesisCitation[];
+}
+
+export interface PresentationHolisticFeedback {
+  overall_score: number;
+  structure_feedback: string;
+  transition_feedback: string;
+  results_explanation_feedback: string;
+  overall_summary: string;
+  improvements: string[];
+}
+
+export interface PresentationEvaluation {
+  model: string;
+  disclaimer: string;
+  holistic: PresentationHolisticFeedback;
+  slide_feedback: PresentationSlideFeedbackItem[];
+}
+
+export interface PresentationInfo {
+  document_id?: number | null;
+  document_filename: string;
+  document_version: number;
+  total_slides: number;
+  processing_status: string;
+  audio_status?: string;
+  audio_url?: string | null;
+  duration_seconds?: number | null;
+  timing_metrics?: PresentationTimingMetrics | null;
+  transcript?: string | null;
+  slide_transcripts?: SlideTranscriptItem[] | null;
+  speech_metrics?: SpeechMetrics | null;
+  evaluation?: PresentationEvaluation | null;
+  error_message?: string | null;
+  slides: PresentationSlideItem[];
+}
+
+export interface PresentationReportResponse {
+  session_id: number;
+  session_number: number;
+  project_id: number;
+  project_title: string;
+  status: string;
+  started_at: string;
+  ended_at?: string | null;
+  lecturer_note?: string | null;
+  lecturer_note_updated_at?: string | null;
+  presentation: PresentationInfo;
+}
+
+export interface PresentationRetryResponse {
+  session_id: number;
+  processing_status: string;
+  reused_saved_transcript: boolean;
+  message: string;
+}
+
+export interface PresentationSubmitResponse {
+  session_id: number;
+  processing_status: string;
+  audio_status: string;
+  audio_url?: string | null;
+  duration_seconds: number;
+  events_saved: number;
+  timing_metrics: PresentationTimingMetrics;
+  message: string;
+}
+
 export interface PracticeSessionListItem {
   id: number;
   session_number?: number;
@@ -32,6 +188,9 @@ export interface PracticeSessionListItem {
   knowledge_profile_version: number;
   total_questions: number;
   answered_questions: number;
+  total_slides?: number;
+  presentation_status?: string | null;
+  document_filename?: string | null;
   has_lecturer_note?: boolean;
   started_at: string;
   ended_at?: string | null;
@@ -47,6 +206,7 @@ export interface PracticeSessionDetail {
   started_at: string;
   ended_at?: string | null;
   questions: QuestionResponse[];
+  presentation?: PresentationInfo | null;
 }
 
 export interface QuestionProgressItem {
@@ -288,14 +448,107 @@ export const practiceService = {
   async createPracticeSession(
     projectId: number,
     mode: string = "question_answer",
-    targetQuestions: number = 12
+    targetQuestions: number = 12,
+    documentId?: number
   ): Promise<PracticeSessionDetail> {
+    const payload: Record<string, unknown> = {
+      mode,
+      target_questions: targetQuestions,
+    };
+    if (documentId !== undefined) {
+      payload.document_id = documentId;
+    }
     return await api.post<PracticeSessionDetail>(
       `/projects/${projectId}/practice/sessions`,
+      payload
+    );
+  },
+
+  /**
+   * Tải ảnh slide PNG có kèm Bearer token và trả về Blob ObjectURL
+   */
+  async fetchSlideImageUrl(sessionId: number, slideIndex: number): Promise<string> {
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("thesisai_token") : null;
+    const res = await fetch(
+      `${API_BASE_URL}/practice/sessions/${sessionId}/slides/${slideIndex}`,
       {
-        mode,
-        target_questions: targetQuestions,
+        method: "GET",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       }
+    );
+    if (!res.ok) {
+      throw new Error(`Không thể tải hình ảnh slide ${slideIndex}.`);
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+
+  /**
+   * Nộp 1 tệp ghi âm liên tục toàn buổi thuyết trình Mode B kèm nhật ký chuyển slide
+   */
+  async submitPresentationRecording(
+    sessionId: number,
+    audioBlob: Blob,
+    events: SlideEventInput[],
+    durationSeconds: number
+  ): Promise<PresentationSubmitResponse> {
+    const formData = new FormData();
+    const ext = audioBlob.type.includes("wav")
+      ? "wav"
+      : audioBlob.type.includes("mp4")
+      ? "mp4"
+      : "webm";
+    formData.append("file", audioBlob, `presentation_session_${sessionId}.${ext}`);
+    formData.append("events_json", JSON.stringify(events));
+    formData.append("duration_seconds", durationSeconds.toString());
+
+    return await api.upload<PresentationSubmitResponse>(
+      `/practice/sessions/${sessionId}/presentation/submit`,
+      formData
+    );
+  },
+
+  /**
+   * Tải bản ghi âm toàn buổi thuyết trình có kèm Bearer token để nghe lại
+   */
+  async fetchPresentationAudioUrl(sessionId: number): Promise<string> {
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("thesisai_token") : null;
+    const res = await fetch(
+      `${API_BASE_URL}/practice/sessions/${sessionId}/presentation/audio`,
+      {
+        method: "GET",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }
+    );
+    if (!res.ok) {
+      throw new Error("Không thể tải tệp ghi âm của buổi thuyết trình.");
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+
+  /**
+   * Chạy lại bước xử lý nền Mode B (tự động giữ nguyên transcript nếu STT đã thành công)
+   */
+  async retryPresentationProcessing(
+    sessionId: number
+  ): Promise<PresentationRetryResponse> {
+    return await api.post<PresentationRetryResponse>(
+      `/practice/sessions/${sessionId}/presentation/retry`,
+      {}
+    );
+  },
+
+  /**
+   * Lấy báo cáo thuyết trình Mode B có bằng chứng (Thời gian, Nội dung từng slide, Toàn bài)
+   */
+  async getPresentationReport(
+    sessionId: number
+  ): Promise<PresentationReportResponse> {
+    return await api.get<PresentationReportResponse>(
+      `/practice/sessions/${sessionId}/presentation/report`
     );
   },
 

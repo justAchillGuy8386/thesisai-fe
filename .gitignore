@@ -44,3 +44,15 @@ AI_Graduation_Thesis_Defense_System_Requirements.md
 ke_hoach_thesisai.md
 SKILL.md
 rules.md
+
+# Sensitive user documents & audio recordings
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.pdf
+*.webm
+*.wav
+*.mp3
+*.ogg
+*.m4a

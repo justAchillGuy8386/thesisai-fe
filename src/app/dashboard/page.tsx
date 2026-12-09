@@ -577,6 +577,7 @@ export default function DashboardPage() {
                   <PracticeSessionsSection
                     projectId={project.id}
                     hasDocuments={project.documents_count > 0}
+                    documentsCount={project.documents_count}
                   />
                 </div>
               </div>
