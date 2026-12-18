@@ -264,7 +264,7 @@ export interface SpeechMetrics {
   hesitation_pauses_count?: number;
   fluency_score?: number;
   disclaimer?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface AnswerDetailResponse {
@@ -278,8 +278,9 @@ export interface AnswerDetailResponse {
   audio_status: "active" | "purged" | string;
   audio_url?: string;
   error_fields?: {
+    error?: string;
     speech_metrics?: SpeechMetrics;
-    [key: string]: any;
+    [key: string]: unknown;
   };
   created_at: string;
   updated_at: string;
@@ -291,7 +292,7 @@ export interface RubricCriterionScores {
   reasoning_defense?: number;
   speech_pace?: number;
   fluency?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface EvaluationFeedback {
@@ -299,14 +300,14 @@ export interface EvaluationFeedback {
   weaknesses?: string[];
   suggestions?: string[];
   model_answer?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface EvaluationEvidence {
   cited_chunk_ids?: number[];
   matched_keywords?: string[];
   grounding_notes?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface ModelMetadata {
@@ -314,7 +315,7 @@ export interface ModelMetadata {
   evaluation_latency_seconds?: number;
   disclaimer?: string;
   is_fallback?: boolean;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface AnswerEvaluationResponse {

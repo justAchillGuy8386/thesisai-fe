@@ -11,7 +11,6 @@ import {
   UploadCloud,
   FileText,
   Trash2,
-  CheckCircle2,
   AlertCircle,
   X,
   Loader2,
@@ -42,6 +41,11 @@ export default function DocumentManagerModal({
   const [isDragOver, setIsDragOver] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const onDocumentsChangeRef = useRef(onDocumentsChange);
+
+  useEffect(() => {
+    onDocumentsChangeRef.current = onDocumentsChange;
+  }, [onDocumentsChange]);
 
   // Load documents on open
   useEffect(() => {
@@ -53,9 +57,11 @@ export default function DocumentManagerModal({
         const res = await documentService.getDocuments(projectId);
         setDocuments(res.documents);
         setActiveVersion(res.active_version ?? null);
-        onDocumentsChange(res.total);
-      } catch (err: any) {
-        toast.error(err.message || "Không thể tải danh sách tài liệu.");
+        onDocumentsChangeRef.current(res.total);
+      } catch (err: unknown) {
+        toast.error(
+          err instanceof Error ? err.message : "Không thể tải danh sách tài liệu."
+        );
       } finally {
         setIsLoading(false);
       }
@@ -88,8 +94,8 @@ export default function DocumentManagerModal({
       setDocuments(res.documents);
       setActiveVersion(res.active_version ?? null);
       onDocumentsChange(res.total);
-    } catch (err: any) {
-      toast.error(err.message || "Tải lên tài liệu thất bại.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Tải lên tài liệu thất bại.");
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -130,8 +136,8 @@ export default function DocumentManagerModal({
       setDocuments(res.documents);
       setActiveVersion(res.active_version ?? null);
       onDocumentsChange(res.total);
-    } catch (err: any) {
-      toast.error(err.message || "Xóa tài liệu thất bại.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Xóa tài liệu thất bại.");
     } finally {
       setDeletingId(null);
     }

@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Clock,
-  Mic,
   ChevronRight,
   ChevronLeft,
   ChevronDown,
@@ -16,7 +15,6 @@ import {
   AlertCircle,
   BookOpen,
   Loader2,
-  RotateCcw,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -60,7 +58,7 @@ function PracticeRoomContent() {
     idxStateKey ? Math.max(0, readSessionState<number>(idxStateKey, 0)) : 0
   );
   const [isLoading, setIsLoading] = useState(true);
-  const [isOutlineOpen, setIsOutlineOpen] = useState(false);
+  const [openOutlineQuestionId, setOpenOutlineQuestionId] = useState<number | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
   const [isCheckingFinishProgress, setIsCheckingFinishProgress] = useState(false);
@@ -105,8 +103,10 @@ function PracticeRoomContent() {
           });
           prevStatusMapRef.current = initialStatusMap;
         }
-      } catch (err: any) {
-        toast.error(err.message || "Không thể tải thông tin phiên luyện tập.");
+      } catch (err: unknown) {
+        toast.error(
+          err instanceof Error ? err.message : "Không thể tải thông tin phiên luyện tập."
+        );
         router.push("/dashboard");
       } finally {
         setIsLoading(false);
@@ -117,6 +117,7 @@ function PracticeRoomContent() {
   }, [sessionId, router]);
 
   const currentQ: QuestionResponse | undefined = session?.questions?.[currentIdx];
+  const isOutlineOpen = currentQ != null && openOutlineQuestionId === currentQ.id;
   const isCompleted = session?.status === "completed" || session?.status === "partial_failed";
   const isCompletedRef = useRef<boolean>(false);
 
@@ -151,20 +152,51 @@ function PracticeRoomContent() {
             console.warn(`Evaluation for question #${qid} not ready yet:`, evErr);
           }
         }
-      } catch (err: any) {
+      } catch {
         // 404 means no answer submitted yet
       }
     },
     [sessionId]
   );
 
-  // When switching question, fetch its answer & reset recording
-  useEffect(() => {
-    if (!currentQ) return;
+  const handleSelectQuestionIndex = (nextIdx: number) => {
+    if (nextIdx === currentIdx) return;
     recorder.resetRecording();
-    setIsOutlineOpen(false);
-    fetchQuestionAnswerAndEvaluation(currentQ.id, isCompleted);
-  }, [currentIdx, currentQ?.id, isCompleted]); // eslint-disable-line react-hooks/exhaustive-deps
+    setCurrentIdx(nextIdx);
+  };
+
+  // When switching question, fetch its answer (and evaluation if session completed)
+  useEffect(() => {
+    const qid = currentQ?.id;
+    if (!sessionId || !qid) return;
+    let cancelled = false;
+
+    const loadQuestionData = async () => {
+      try {
+        const ans = await practiceService.getAnswerDetail(sessionId, qid);
+        if (cancelled) return;
+        setAnswersMap((prev) => ({ ...prev, [qid]: ans }));
+
+        if (ans.processing_status === "completed" && isCompleted) {
+          try {
+            const ev = await practiceService.getAnswerEvaluation(sessionId, qid);
+            if (!cancelled) {
+              setEvaluationsMap((prev) => ({ ...prev, [qid]: ev }));
+            }
+          } catch (evErr) {
+            console.warn(`Evaluation for question #${qid} not ready yet:`, evErr);
+          }
+        }
+      } catch {
+        // 404 means no answer submitted yet
+      }
+    };
+
+    void loadQuestionData();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId, currentQ?.id, isCompleted]);
 
   // Determine whether any job in the session is still running in the background
   const hasAnyPendingAnswer =
@@ -295,8 +327,10 @@ function PracticeRoomContent() {
       toast.success(
         `Đã nộp câu ${currentIdx + 1}! Hệ thống đang xử lý ngầm — bạn có thể chuyển sang câu tiếp theo.`
       );
-    } catch (err: any) {
-      toast.error(err.message || "Không thể gửi bản ghi âm câu trả lời.");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể gửi bản ghi âm câu trả lời."
+      );
     } finally {
       setIsSubmittingAnswer(false);
     }
@@ -354,8 +388,10 @@ function PracticeRoomContent() {
         toast.success("Đã hoàn thành phiên luyện tập bảo vệ! Đang mở báo cáo kết quả...");
       }
       router.replace(`/practice/${session.id}/report`);
-    } catch (err: any) {
-      toast.error(err.message || "Không thể cập nhật trạng thái phiên.");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể cập nhật trạng thái phiên."
+      );
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -561,7 +597,7 @@ function PracticeRoomContent() {
                 <button
                   key={q.id}
                   onClick={() => {
-                    setCurrentIdx(idx);
+                    handleSelectQuestionIndex(idx);
                   }}
                   title={`Câu ${idx + 1}: ${statusTooltip}`}
                   className={`h-12 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer relative ${
@@ -685,7 +721,11 @@ function PracticeRoomContent() {
             <div className="rounded-2xl border border-[#E0D9CE] overflow-hidden bg-[#FAF8F5]">
               <button
                 type="button"
-                onClick={() => setIsOutlineOpen(!isOutlineOpen)}
+                onClick={() =>
+                  setOpenOutlineQuestionId((prev) =>
+                    currentQ && prev === currentQ.id ? null : (currentQ?.id ?? null)
+                  )
+                }
                 className="w-full px-5 py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#1F1E1D] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2">
@@ -757,7 +797,7 @@ function PracticeRoomContent() {
               hasNextQuestion={currentIdx < session.questions.length - 1}
               onNextQuestion={() => {
                 if (currentIdx < session.questions.length - 1) {
-                  setCurrentIdx(currentIdx + 1);
+                  handleSelectQuestionIndex(currentIdx + 1);
                 }
               }}
               hideEvaluationResults={!isCompleted}
@@ -770,7 +810,7 @@ function PracticeRoomContent() {
             <button
               onClick={() => {
                 if (currentIdx > 0) {
-                  setCurrentIdx(currentIdx - 1);
+                  handleSelectQuestionIndex(currentIdx - 1);
                 }
               }}
               disabled={currentIdx === 0}
@@ -797,7 +837,7 @@ function PracticeRoomContent() {
               <button
                 onClick={() => {
                   if (currentIdx < session.questions.length - 1) {
-                    setCurrentIdx(currentIdx + 1);
+                    handleSelectQuestionIndex(currentIdx + 1);
                   }
                 }}
                 disabled={currentIdx === session.questions.length - 1}

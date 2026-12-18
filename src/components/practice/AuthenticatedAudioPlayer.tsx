@@ -52,10 +52,11 @@ export function AuthenticatedAudioPlayer({
         const blob = await res.blob();
         activeObjectUrl = URL.createObjectURL(blob);
         setBlobUrl(activeObjectUrl);
-      } catch (err: any) {
-        if (err?.name !== "AbortError") {
-          setError(err?.message || "Không thể phát tệp âm thanh.");
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
         }
+        setError(err instanceof Error ? err.message : "Không thể phát tệp âm thanh.");
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);

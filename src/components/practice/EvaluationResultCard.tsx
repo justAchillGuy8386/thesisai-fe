@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   Lightbulb,
   Award,
-  Volume2,
   Trash2,
   RefreshCw,
   Sparkles,
@@ -74,8 +73,8 @@ export function EvaluationResultCard({
       await practiceService.purgeAnswerAudio(sessionId, questionId);
       toast.success("Đã tiêu hủy tệp âm thanh thành công theo chuẩn Privacy-by-Design.");
       onAudioPurged();
-    } catch (err: any) {
-      toast.error(err.message || "Không thể tiêu hủy tệp âm thanh.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Không thể tiêu hủy tệp âm thanh.");
     } finally {
       setIsPurgingAudio(false);
     }
@@ -86,8 +85,8 @@ export function EvaluationResultCard({
     try {
       await onReevaluate();
       toast.success("Đã hoàn thành chấm điểm lại!");
-    } catch (err: any) {
-      toast.error(err.message || "Không thể thực hiện chấm điểm lại.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Không thể thực hiện chấm điểm lại.");
     } finally {
       setIsReevaluating(false);
     }
@@ -373,7 +372,7 @@ export function EvaluationResultCard({
 
         {/* Transcribed Text */}
         <p className="text-xs sm:text-sm text-[#443E37] leading-relaxed italic bg-white p-3.5 rounded-xl border border-[#EAE4D9]">
-          "{answer.transcript || "Không có nội dung văn bản."}"
+          &ldquo;{answer.transcript || "Không có nội dung văn bản."}&rdquo;
         </p>
       </div>
 

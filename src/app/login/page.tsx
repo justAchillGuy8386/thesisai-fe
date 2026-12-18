@@ -49,9 +49,11 @@ export default function LoginPage() {
 
       login(res.access_token, res.user);
       router.replace("/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErrorMessage(
-        err.message || "Email hoặc mật khẩu không chính xác. Vui lòng thử lại."
+        err instanceof Error
+          ? err.message
+          : "Email hoặc mật khẩu không chính xác. Vui lòng thử lại."
       );
     } finally {
       setIsLoading(false);

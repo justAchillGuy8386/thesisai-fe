@@ -31,9 +31,9 @@ export const knowledgeProfileService = {
   async getKnowledgeProfile(projectId: number): Promise<KnowledgeProfileResponse | null> {
     try {
       return await api.get<KnowledgeProfileResponse>(`/projects/${projectId}/knowledge-profile`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       // 404 means no profile generated yet
-      if (err.message && err.message.includes("chưa có Hồ sơ Tri thức")) {
+      if (err instanceof Error && err.message.includes("chưa có Hồ sơ Tri thức")) {
         return null;
       }
       return null;

@@ -63,9 +63,11 @@ export default function RegisterPage() {
 
       login(loginRes.access_token, loginRes.user);
       router.replace("/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErrorMessage(
-        err.message || "Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin."
+        err instanceof Error
+          ? err.message
+          : "Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin."
       );
     } finally {
       setIsLoading(false);

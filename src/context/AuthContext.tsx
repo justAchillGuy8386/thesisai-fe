@@ -1,9 +1,102 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useSyncExternalStore, ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { User, api } from "@/lib/api";
+import { User } from "@/lib/api";
 import { clearAllPageState } from "@/lib/pageStateCache";
+
+interface AuthSnapshot {
+  token: string | null;
+  user: User | null;
+  hydrated: boolean;
+}
+
+const SERVER_AUTH_SNAPSHOT: AuthSnapshot = {
+  token: null,
+  user: null,
+  hydrated: false,
+};
+
+let cachedRawToken: string | null | undefined = undefined;
+let cachedRawUser: string | null | undefined = undefined;
+let cachedAuthSnapshot: AuthSnapshot = {
+  token: null,
+  user: null,
+  hydrated: true,
+};
+const authStoreListeners = new Set<() => void>();
+
+function emitAuthStoreChange() {
+  authStoreListeners.forEach((listener) => listener());
+}
+
+function subscribeAuthStore(callback: () => void) {
+  authStoreListeners.add(callback);
+  const handleStorage = (event: StorageEvent) => {
+    if (
+      event.key === null ||
+      event.key === "thesisai_token" ||
+      event.key === "thesisai_user"
+    ) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    authStoreListeners.delete(callback);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
+
+function getAuthClientSnapshot(): AuthSnapshot {
+  try {
+    const rawToken = localStorage.getItem("thesisai_token");
+    const rawUser = localStorage.getItem("thesisai_user");
+
+    if (rawToken === cachedRawToken && rawUser === cachedRawUser) {
+      return cachedAuthSnapshot;
+    }
+
+    cachedRawToken = rawToken;
+    cachedRawUser = rawUser;
+
+    if (rawToken && rawUser) {
+      const parsedUser = JSON.parse(rawUser) as User;
+      cachedAuthSnapshot = {
+        token: rawToken,
+        user: parsedUser,
+        hydrated: true,
+      };
+    } else {
+      cachedAuthSnapshot = {
+        token: null,
+        user: null,
+        hydrated: true,
+      };
+    }
+    return cachedAuthSnapshot;
+  } catch (e) {
+    console.error("Error reading authentication cache", e);
+    try {
+      localStorage.removeItem("thesisai_token");
+      localStorage.removeItem("thesisai_user");
+    } catch {
+      // Ignore storage cleanup errors
+    }
+    cachedRawToken = null;
+    cachedRawUser = null;
+    cachedAuthSnapshot = {
+      token: null,
+      user: null,
+      hydrated: true,
+    };
+    return cachedAuthSnapshot;
+  }
+}
+
+function getAuthServerSnapshot(): AuthSnapshot {
+  return SERVER_AUTH_SNAPSHOT;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -18,51 +111,48 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // Read cached authentication on mount
-    try {
-      const storedToken = localStorage.getItem("thesisai_token");
-      const storedUser = localStorage.getItem("thesisai_user");
-
-      if (storedToken && storedUser) {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-      }
-    } catch (e) {
-      console.error("Error reading authentication cache", e);
-      localStorage.removeItem("thesisai_token");
-      localStorage.removeItem("thesisai_user");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const { token, user, hydrated } = useSyncExternalStore(
+    subscribeAuthStore,
+    getAuthClientSnapshot,
+    getAuthServerSnapshot
+  );
+  const isLoading = !hydrated;
 
   const login = (newToken: string, newUser: User) => {
     clearAllPageState();
-    setToken(newToken);
-    setUser(newUser);
+    const serializedUser = JSON.stringify(newUser);
     try {
       localStorage.setItem("thesisai_token", newToken);
-      localStorage.setItem("thesisai_user", JSON.stringify(newUser));
+      localStorage.setItem("thesisai_user", serializedUser);
     } catch (e) {
       console.error("Error writing authentication to storage", e);
     }
+    cachedRawToken = newToken;
+    cachedRawUser = serializedUser;
+    cachedAuthSnapshot = {
+      token: newToken,
+      user: newUser,
+      hydrated: true,
+    };
+    emitAuthStoreChange();
   };
 
   const logout = () => {
     clearAllPageState();
-    setToken(null);
-    setUser(null);
     try {
       localStorage.removeItem("thesisai_token");
       localStorage.removeItem("thesisai_user");
     } catch (e) {
       console.error("Error clearing storage during logout", e);
     }
+    cachedRawToken = null;
+    cachedRawUser = null;
+    cachedAuthSnapshot = {
+      token: null,
+      user: null,
+      hydrated: true,
+    };
+    emitAuthStoreChange();
     router.replace("/login");
   };
 

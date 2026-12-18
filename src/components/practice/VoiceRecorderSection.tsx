@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   Mic,
   Square,
@@ -8,7 +8,6 @@ import {
   Play,
   RotateCcw,
   Send,
-  Volume2,
   AlertCircle,
   Clock,
   Loader2,
@@ -29,7 +28,6 @@ export function VoiceRecorderSection({
   recommendedSeconds,
   isSubmitting,
   onSubmit,
-  onCancel,
   disabled = false,
 }: VoiceRecorderSectionProps) {
   const {
