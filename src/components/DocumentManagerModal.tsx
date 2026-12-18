@@ -81,7 +81,7 @@ export default function DocumentManagerModal({
     setIsUploading(true);
     try {
       const newDoc = await documentService.uploadDocument(projectId, file);
-      toast.success(`Đã tải lên "${file.name}" (Phiên bản v${newDoc.version})!`);
+      toast.success(`Đã tải lên "${file.name}" (phiên bản v${newDoc.version})!`);
 
       // Refresh list
       const res = await documentService.getDocuments(projectId);
@@ -177,7 +177,7 @@ export default function DocumentManagerModal({
               <span>Phase 5 &bull; Quản lý tài liệu đồ án</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl text-[#141312] font-normal tracking-tight">
-              Hồ sơ Tài liệu & Chỉ mục RAG
+              Hồ sơ tài liệu & chỉ mục RAG
             </h2>
             <p className="text-xs sm:text-sm text-[#6F6A62] mt-1">
               Tải lên đề cương hoặc toàn văn luận văn để AI phân tích cấu trúc, trích xuất trang và phục vụ đối chiếu phản biện.

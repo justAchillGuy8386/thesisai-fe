@@ -293,7 +293,7 @@ function PracticeRoomContent() {
       setIsRerecordingMap((prev) => ({ ...prev, [currentQ.id]: false }));
       recorder.resetRecording();
       toast.success(
-        `Đã nộp Câu ${currentIdx + 1}! Hệ thống đang xử lý ngầm — bạn có thể chuyển sang câu tiếp theo.`
+        `Đã nộp câu ${currentIdx + 1}! Hệ thống đang xử lý ngầm — bạn có thể chuyển sang câu tiếp theo.`
       );
     } catch (err: any) {
       toast.error(err.message || "Không thể gửi bản ghi âm câu trả lời.");
@@ -387,7 +387,7 @@ function PracticeRoomContent() {
           className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#D97757] text-white text-sm font-medium hover:bg-[#C86B4D] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Về Bảng điều khiển</span>
+          <span>Về bảng điều khiển</span>
         </Link>
       </div>
     );
@@ -407,7 +407,7 @@ function PracticeRoomContent() {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
           <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-          Mức độ: Khó & Xoáy sâu
+          Mức độ: Khó & xoáy sâu
         </span>
       );
     }
@@ -452,14 +452,14 @@ function PracticeRoomContent() {
           <BackLink
             href="/dashboard"
             className="w-9 h-9 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] flex items-center justify-center text-[#5C564E] transition-colors cursor-pointer"
-            title="Quay lại Bảng điều khiển"
+            title="Quay lại bảng điều khiển"
           >
             <ArrowLeft className="w-4 h-4" />
           </BackLink>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-serif text-lg sm:text-xl text-[#1F1E1D] font-medium leading-none">
-                Phiên Luyện tập #{session.session_number ?? session.id}
+                Phiên luyện tập #{session.session_number ?? session.id}
               </h1>
               <span
                 className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
@@ -489,7 +489,7 @@ function PracticeRoomContent() {
               href={`/practice/${session.id}/report`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-xs font-medium text-white transition-colors shadow-xs"
             >
-              <span>Xem Báo cáo Tổng kết</span>
+              <span>Xem báo cáo tổng kết</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           ) : (
@@ -690,9 +690,9 @@ function PracticeRoomContent() {
               >
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#D97757]" />
-                  <span>Dàn ý câu trả lời kỳ vọng từ Hội đồng</span>
+                  <span>Dàn ý câu trả lời kỳ vọng từ hội đồng</span>
                   <span className="text-xs text-[#706B63] font-normal">
-                    (Bấm để xem gợi ý)
+                    (bấm để xem gợi ý)
                   </span>
                 </div>
                 {isOutlineOpen ? (
@@ -731,7 +731,7 @@ function PracticeRoomContent() {
                     }
                     className="text-xs text-[#D97757] hover:underline cursor-pointer"
                   >
-                    Hủy thu âm lại (Xem kết quả cũ)
+                    Hủy thu âm lại (xem kết quả cũ)
                   </button>
                 </div>
               )}
@@ -827,7 +827,7 @@ function PracticeRoomContent() {
                   id="finish-session-title"
                   className="font-serif text-xl text-[#1F1E1D] font-medium"
                 >
-                  Kết thúc Phiên #{session.session_number ?? session.id}
+                  Kết thúc phiên #{session.session_number ?? session.id}
                 </h2>
                 <p className="text-xs text-[#706B63] mt-1">
                   Kiểm tra tiến trình xử lý câu trả lời trước khi chốt phiên.

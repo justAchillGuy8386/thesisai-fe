@@ -259,7 +259,7 @@ export default function DashboardPage() {
                     <span>Bước khởi đầu &bull; Khởi tạo đề tài</span>
                   </div>
                   <h1 className="font-serif text-3xl sm:text-4xl text-[#141312] font-normal tracking-tight mb-3">
-                    Thiết lập Đề tài Đồ án tốt nghiệp
+                    Thiết lập đề tài đồ án tốt nghiệp
                   </h1>
                   <p className="text-sm sm:text-base text-[#6F6A62] max-w-xl mx-auto leading-relaxed">
                     Khai báo thông tin đề tài nghiên cứu của bạn để kích hoạt hệ thống phân tích tài liệu và mô phỏng phòng phản biện ảo.
@@ -285,7 +285,7 @@ export default function DashboardPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div>
                         <label className="block text-xs font-bold text-[#6F6A62] uppercase tracking-wider mb-2">
-                          Chuyên ngành / Hướng nghiên cứu
+                          Chuyên ngành / hướng nghiên cứu
                         </label>
                         <input
                           type="text"
@@ -298,7 +298,7 @@ export default function DashboardPage() {
 
                       <div>
                         <label className="block text-xs font-bold text-[#6F6A62] uppercase tracking-wider mb-2">
-                          Niên khóa / Năm học
+                          Niên khóa / năm học
                         </label>
                         <input
                           type="text"
@@ -355,7 +355,7 @@ export default function DashboardPage() {
                         ) : (
                           <>
                             <BookOpen className="w-5 h-5" />
-                            <span>Khởi tạo Đề tài Đồ án</span>
+                            <span>Khởi tạo đề tài đồ án</span>
                           </>
                         )}
                       </button>
@@ -392,7 +392,7 @@ export default function DashboardPage() {
 
                 {/* Hero Thesis Project Card */}
                 <ScrollReveal delay={0}>
-                <div className="bg-white rounded-3xl border border-[#E0D9CE] p-7 sm:p-9 shadow-xs relative overflow-hidden card-hover-lift">
+                <div className="bg-white rounded-3xl border border-[#E0D9CE] p-7 sm:p-9 shadow-xs relative overflow-hidden">
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-6">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2.5 mb-3.5">
@@ -474,7 +474,7 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
                   {/* Left Column (7 Cols): Documents & Knowledge Base (Phase 5 Bridge) */}
                   <ScrollReveal delay={70} className="lg:col-span-7 flex">
-                  <div className="w-full bg-white rounded-3xl border border-[#E0D9CE] p-7 shadow-xs flex flex-col justify-between card-hover-lift">
+                  <div className="w-full bg-white rounded-3xl border border-[#E0D9CE] p-7 shadow-xs flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-5">
                         <div className="flex items-center gap-3">
@@ -483,7 +483,7 @@ export default function DashboardPage() {
                           </div>
                           <div>
                             <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#1F1E1D]">
-                              Hồ sơ Tài liệu & Chỉ mục RAG
+                              Hồ sơ tài liệu & chỉ mục RAG
                             </h3>
                             <span className="text-xs text-[#7A756D]">
                               Nguồn dữ liệu đối chiếu trong buổi phản biện
@@ -505,7 +505,7 @@ export default function DashboardPage() {
                                 Chưa nạp tài liệu nghiên cứu nào
                               </h4>
                               <p className="text-xs text-[#5C564E] leading-relaxed">
-                                Để kích hoạt Hội đồng AI sinh bộ câu hỏi phản biện sát với đề tài, bạn cần nạp file đề cương hoặc toàn văn luận văn (PDF, DOCX).
+                                Để kích hoạt hội đồng AI sinh bộ câu hỏi phản biện sát với đề tài, bạn cần nạp file đề cương hoặc toàn văn luận văn (PDF, DOCX).
                               </p>
                             </div>
                           </div>
@@ -539,7 +539,7 @@ export default function DashboardPage() {
                       <span>
                         {project.documents_count === 0
                           ? "Tải lên tài liệu nghiên cứu ngay"
-                          : "Quản lý & Tải lên tài liệu mới"}
+                          : "Quản lý & tải lên tài liệu mới"}
                       </span>
                     </button>
                   </div>
@@ -547,7 +547,7 @@ export default function DashboardPage() {
 
                   {/* Right Column (5 Cols): Practice Room Launchpad (Phase 6 & 7 Bridge) */}
                   <ScrollReveal delay={130} className="lg:col-span-5 flex">
-                  <div className="w-full bg-gradient-to-b from-[#1C1B1A] to-[#2B2926] text-white rounded-3xl p-7 shadow-md flex flex-col justify-between relative overflow-hidden card-hover-lift">
+                  <div className="w-full bg-gradient-to-b from-[#1C1B1A] to-[#2B2926] text-white rounded-3xl p-7 shadow-md flex flex-col justify-between relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-[#D97757]/15 rounded-full blur-2xl pointer-events-none" />
 
                     <div className="relative z-10">
@@ -560,11 +560,11 @@ export default function DashboardPage() {
                       </span>
 
                       <h3 className="font-serif text-2xl text-white font-normal leading-snug mb-3">
-                        Phòng Luyện tập Phản biện
+                        Phòng luyện tập phản biện
                       </h3>
 
                       <p className="text-xs sm:text-sm text-[#D6D3D1] leading-relaxed mb-6 font-normal">
-                        Mô phỏng buổi bảo vệ trực tiếp bằng giọng nói (Voice-first). AI đóng vai Hội đồng xoáy sâu vào các điểm quan trọng trong đề tài.
+                        Mô phỏng buổi bảo vệ trực tiếp bằng giọng nói (Voice-first). AI đóng vai hội đồng xoáy sâu vào các điểm quan trọng trong đề tài.
                       </p>
 
                       <div className="space-y-2 mb-8 text-xs text-[#A8A29E]">
@@ -588,7 +588,7 @@ export default function DashboardPage() {
                         onClick={() => {
                           if (project.documents_count === 0) {
                             toast.warning(
-                              "Bạn chưa nạp tài liệu nghiên cứu. Vui lòng nạp tài liệu trước để Hội đồng AI có căn cứ sinh câu hỏi!"
+                              "Bạn chưa nạp tài liệu nghiên cứu. Vui lòng nạp tài liệu trước để hội đồng AI có căn cứ sinh câu hỏi!"
                             );
                             setIsDocModalOpen(true);
                           } else {
@@ -601,7 +601,7 @@ export default function DashboardPage() {
                         className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] active:scale-[0.99] text-white text-sm sm:text-base font-medium transition-all shadow-md cursor-pointer"
                       >
                         <Sparkles className="w-4 h-4" />
-                        <span>Bắt đầu Luyện tập Phản biện</span>
+                        <span>Bắt đầu luyện tập phản biện</span>
                         <ArrowRight className="w-4 h-4 ml-1" />
                       </button>
                     </div>
@@ -672,7 +672,7 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-[#6F6A62] uppercase tracking-wider mb-2">
-                      Chuyên ngành / Hướng nghiên cứu
+                      Chuyên ngành / hướng nghiên cứu
                     </label>
                     <input
                       type="text"
@@ -702,7 +702,7 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-[#6F6A62] uppercase tracking-wider mb-2">
-                      Niên khóa / Năm học
+                      Niên khóa / năm học
                     </label>
                     <input
                       type="text"

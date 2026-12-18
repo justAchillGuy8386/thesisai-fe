@@ -333,6 +333,17 @@ function PresentationRoomContent() {
   );
 
   const handleStartPresentation = async () => {
+    const isCurrentlyProcessingBg =
+      processingStatus === "queued" ||
+      processingStatus === "transcribing" ||
+      processingStatus === "evaluating";
+    if (isSubmitting || isCurrentlyProcessingBg) {
+      toast.info(
+        "Bản thu trước đó đang được xử lý nền. Vui lòng đợi hoàn tất trước khi thu lại."
+      );
+      return;
+    }
+
     setSubmitError(null);
     if (pendingUrlRef.current) {
       URL.revokeObjectURL(pendingUrlRef.current);
@@ -380,7 +391,11 @@ function PresentationRoomContent() {
   };
 
   const handleRetryUpload = async () => {
-    if (!pendingSubmission) return;
+    const isCurrentlyProcessingBg =
+      processingStatus === "queued" ||
+      processingStatus === "transcribing" ||
+      processingStatus === "evaluating";
+    if (!pendingSubmission || isSubmitting || isCurrentlyProcessingBg) return;
     await uploadSubmission(
       pendingSubmission.blob,
       pendingSubmission.events,
@@ -389,6 +404,11 @@ function PresentationRoomContent() {
   };
 
   const handleRetryProcessing = async () => {
+    const isCurrentlyProcessingBg =
+      processingStatus === "queued" ||
+      processingStatus === "transcribing" ||
+      processingStatus === "evaluating";
+    if (isRetryingProcessing || isCurrentlyProcessingBg) return;
     setIsRetryingProcessing(true);
     setProcessingError(null);
     try {
@@ -486,19 +506,29 @@ function PresentationRoomContent() {
                   className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />
-                  <span>Kết thúc & Gửi bài</span>
+                  <span>Kết thúc & gửi bài</span>
                 </button>
               </>
             ) : (
               <button
                 onClick={() => void handleStartPresentation()}
-                disabled={isSubmitting}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
+                disabled={isSubmitting || isProcessingBg}
+                title={
+                  isProcessingBg
+                    ? "Bản thu trước đang được xử lý, vui lòng đợi hoàn tất trước khi thu lại."
+                    : undefined
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Đang gửi...</span>
+                  </>
+                ) : isProcessingBg ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Đang xử lý bản thu...</span>
                   </>
                 ) : (
                   <>
@@ -528,8 +558,8 @@ function PresentationRoomContent() {
             {pendingSubmission && (
               <button
                 onClick={() => void handleRetryUpload()}
-                disabled={isSubmitting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60"
+                disabled={isSubmitting || isProcessingBg}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Gửi lại bản thu ({(pendingSubmission.blob.size / (1024 * 1024)).toFixed(1)} MB)</span>
@@ -725,8 +755,8 @@ function PresentationRoomContent() {
                 </div>
                 <button
                   onClick={() => void handleRetryProcessing()}
-                  disabled={isRetryingProcessing}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60"
+                  disabled={isRetryingProcessing || isProcessingBg}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{isRetryingProcessing ? "Đang xếp hàng..." : "Chạy lại xử lý"}</span>

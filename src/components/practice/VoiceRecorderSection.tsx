@@ -64,7 +64,7 @@ export function VoiceRecorderSection({
             Không gian phản biện Voice-First
           </span>
           <h3 className="font-serif text-lg sm:text-xl text-white font-normal">
-            Luyện tập trả lời bằng Giọng nói
+            Luyện tập trả lời bằng giọng nói
           </h3>
         </div>
 
@@ -98,7 +98,7 @@ export function VoiceRecorderSection({
             Bấm để bắt đầu trả lời
           </h4>
           <p className="text-xs text-[#A8A29E] max-w-sm mx-auto leading-relaxed">
-            Trả lời tự nhiên như đang đứng trước Hội đồng. Sau khi hoàn thành, AI sẽ phân tích giọng nói, đối chiếu tài liệu và chấm điểm Rubric.
+            Trả lời tự nhiên như đang đứng trước hội đồng. Sau khi hoàn thành, AI sẽ phân tích giọng nói, đối chiếu tài liệu và chấm điểm Rubric.
           </p>
         </div>
       )}
@@ -164,7 +164,7 @@ export function VoiceRecorderSection({
               className="px-6 py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-xs sm:text-sm font-medium text-white transition-all shadow-md flex items-center gap-2 cursor-pointer"
             >
               <Square className="w-4 h-4 fill-white" />
-              <span>Kết thúc & Xem lại</span>
+              <span>Kết thúc & xem lại</span>
             </button>
 
             {/* Cancel / Reset */}
@@ -190,7 +190,7 @@ export function VoiceRecorderSection({
                 Đã thu âm xong ({formatDuration(duration)})
               </span>
               <p className="text-xs text-[#A8A29E]">
-                Bạn có thể nghe lại trước khi nộp cho Hội đồng AI đánh giá.
+                Bạn có thể nghe lại trước khi nộp cho hội đồng AI đánh giá.
               </p>
             </div>
 
@@ -230,7 +230,7 @@ export function VoiceRecorderSection({
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Nộp cho Hội đồng AI chấm điểm</span>
+                  <span>Nộp cho hội đồng AI chấm điểm</span>
                 </>
               )}
             </button>

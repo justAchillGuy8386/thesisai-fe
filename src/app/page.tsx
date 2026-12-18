@@ -56,7 +56,7 @@ export default function LandingPage() {
             {/* Top Kicker Pill */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 border border-[#DDD5C9] backdrop-blur-md text-xs sm:text-sm font-medium text-[#4A453E] shadow-xs mb-6">
               <span className="w-2 h-2 rounded-full bg-[#D97757] animate-pulse" />
-              <span>Hệ thống AI hỗ trợ bảo vệ Đồ án tốt nghiệp</span>
+              <span>Hệ thống AI hỗ trợ bảo vệ đồ án tốt nghiệp</span>
             </div>
 
             {/* Sub-headline phrase */}
@@ -120,7 +120,7 @@ export default function LandingPage() {
             {/* Section Kicker & Title */}
             <div className="text-center mb-14">
               <span className="text-xs sm:text-sm font-bold tracking-widest text-[#D97757] uppercase block mb-2">
-                Mô phỏng 3D & Giọng nói
+                Mô phỏng 3D & giọng nói
               </span>
               <h2 className="font-serif text-3xl sm:text-5xl text-[#1F1E1D] font-normal tracking-tight">
                 Phòng phản biện ảo, nhìn trong không gian thực tế
@@ -169,7 +169,7 @@ export default function LandingPage() {
                       <span className="font-mono">Tín hiệu microphone (48kHz)</span>
                     </div>
                     <span className="font-mono text-emerald-400 font-semibold">
-                      Tốc độ: 126 wpm (Lý tưởng)
+                      Tốc độ: 126 wpm (lý tưởng)
                     </span>
                   </div>
 
@@ -265,7 +265,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Card 1 */}
             <ScrollReveal delay={100}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     Voice
@@ -282,7 +282,7 @@ export default function LandingPage() {
 
             {/* Card 2 */}
             <ScrollReveal delay={200}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     RAG
@@ -299,7 +299,7 @@ export default function LandingPage() {
 
             {/* Card 3 */}
             <ScrollReveal delay={300}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     16 GB
@@ -316,7 +316,7 @@ export default function LandingPage() {
 
             {/* Card 4 */}
             <ScrollReveal delay={400}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between hover:border-[#D97757]/50 card-hover-lift h-full">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs flex flex-col justify-between h-full">
                 <div>
                   <h3 className="font-sans font-bold text-3xl sm:text-4xl text-[#1F1E1D] tracking-tight mb-2">
                     Privacy
@@ -360,10 +360,10 @@ export default function LandingPage() {
                   <div className="w-12 h-12 rounded-full bg-[#1F1E1D] text-white flex items-center justify-center font-mono font-bold text-sm shadow-md border-4 border-[#F6F1E8] mb-6">
                     01
                   </div>
-                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between hover:border-[#D97757]/40 card-hover-lift">
+                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between">
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D] mb-3">
-                        Nạp tài liệu & Lập chỉ mục
+                        Nạp tài liệu & lập chỉ mục
                       </h3>
                       <p className="text-sm sm:text-[15px] text-[#5C564E] leading-relaxed">
                         Tải lên đề cương hoặc toàn văn luận văn (PDF, DOCX). Hệ thống tự động bóc tách chương mục, bảng biểu, công thức và đánh chỉ mục vector HNSW cục bộ siêu tốc.
@@ -382,13 +382,13 @@ export default function LandingPage() {
                   <div className="w-12 h-12 rounded-full bg-[#D97757] text-white flex items-center justify-center font-mono font-bold text-sm shadow-md border-4 border-[#F6F1E8] mb-6">
                     02
                   </div>
-                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between hover:border-[#D97757]/40 card-hover-lift">
+                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between">
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D] mb-3">
-                        Luyện phản biện với Hội đồng AI
+                        Luyện phản biện với hội đồng AI
                       </h3>
                       <p className="text-sm sm:text-[15px] text-[#5C564E] leading-relaxed">
-                        AI đóng vai Hội đồng phản biện quét tìm lỗ hổng nghiên cứu và sinh 12-15 câu hỏi trọng tâm. Bạn trả lời trực tiếp bằng microphone theo thời gian thực.
+                        AI đóng vai hội đồng phản biện quét tìm lỗ hổng nghiên cứu và sinh 12-15 câu hỏi trọng tâm. Bạn trả lời trực tiếp bằng microphone theo thời gian thực.
                       </p>
                     </div>
                     <div className="mt-5 pt-3 border-t border-[#F2ECE1] text-xs font-semibold text-[#D97757]">
@@ -404,13 +404,13 @@ export default function LandingPage() {
                   <div className="w-12 h-12 rounded-full bg-[#1F1E1D] text-white flex items-center justify-center font-mono font-bold text-sm shadow-md border-4 border-[#F6F1E8] mb-6">
                     03
                   </div>
-                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between hover:border-[#D97757]/40 card-hover-lift">
+                  <div className="w-full bg-white rounded-3xl border border-[#E5DFD5] p-7 shadow-xs text-left h-full flex flex-col justify-between">
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D] mb-3">
-                        Phân tích báo cáo & Tự tin bảo vệ
+                        Phân tích báo cáo & tự tin bảo vệ
                       </h3>
                       <p className="text-sm sm:text-[15px] text-[#5C564E] leading-relaxed">
-                        Nhận ngay báo cáo đa chiều: Điểm bám sát tài liệu đồ án, tốc độ nói (wpm), thời gian ngập ngừng, gợi ý cải thiện và bấm nghe lại từng đoạn âm thanh.
+                        Nhận ngay báo cáo đa chiều: điểm bám sát tài liệu đồ án, tốc độ nói (wpm), thời gian ngập ngừng, gợi ý cải thiện và bấm nghe lại từng đoạn âm thanh.
                       </p>
                     </div>
                     <div className="mt-5 pt-3 border-t border-[#F2ECE1] text-xs font-semibold text-[#D97757]">
@@ -522,7 +522,7 @@ export default function LandingPage() {
           <ScrollReveal>
             <div className="text-center mb-14">
               <span className="text-xs sm:text-sm font-bold tracking-widest text-[#D97757] uppercase block mb-2">
-                Công nghệ & Hạ tầng
+                Công nghệ & hạ tầng
               </span>
               <h2 className="font-serif text-3xl sm:text-5xl text-[#1F1E1D] font-normal tracking-tight">
                 Bộ công cụ toàn diện đồng hành đến ngày bảo vệ
@@ -533,14 +533,14 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
             {/* Box 1 */}
             <ScrollReveal delay={100}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Layers className="w-6 h-6" />
                   </div>
                   <div>
                     <h4 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D]">
-                      Bóc tách & Lập chỉ mục Vector
+                      Bóc tách & lập chỉ mục vector
                     </h4>
                     <span className="text-xs font-bold text-[#7A756D] uppercase tracking-wider">
                       XỬ LÝ ĐA DẠNG: PDF, DOCX, PPTX
@@ -555,7 +555,7 @@ export default function LandingPage() {
 
             {/* Box 2 */}
             <ScrollReveal delay={200}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Sparkles className="w-6 h-6" />
@@ -570,14 +570,14 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <p className="text-base sm:text-lg text-[#5C564E] leading-relaxed">
-                  Hệ thống đóng vai Hội đồng phản biện khó tính, quét sâu vào các phần giả định nghiên cứu, phương pháp đánh giá và kiến trúc để sinh bộ câu hỏi trọng tâm.
+                  Hệ thống đóng vai hội đồng phản biện khó tính, quét sâu vào các phần giả định nghiên cứu, phương pháp đánh giá và kiến trúc để sinh bộ câu hỏi trọng tâm.
                 </p>
               </div>
             </ScrollReveal>
 
             {/* Box 3 */}
             <ScrollReveal delay={300}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Mic className="w-6 h-6" />
@@ -599,14 +599,14 @@ export default function LandingPage() {
 
             {/* Box 4 */}
             <ScrollReveal delay={400}>
-              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full hover:border-[#D97757]/40 card-hover-lift">
+              <div className="bg-white rounded-3xl border border-[#E5DFD5] p-8 shadow-xs h-full">
                 <div className="flex items-center gap-3.5 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#F6F1E8] border border-[#E0D9CE] flex items-center justify-center text-[#D97757]">
                     <Award className="w-6 h-6" />
                   </div>
                   <div>
                     <h4 className="font-serif text-xl sm:text-2xl font-semibold text-[#1F1E1D]">
-                      Báo cáo phân tích & Giải thích minh bạch
+                      Báo cáo phân tích & giải thích minh bạch
                     </h4>
                     <span className="text-xs font-bold text-[#7A756D] uppercase tracking-wider">
                       RUBRIC ĐIỂM SỐ + BẰNG CHỨNG TRÍCH DẪN
@@ -614,7 +614,7 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <p className="text-base sm:text-lg text-[#5C564E] leading-relaxed">
-                  Đánh giá tách bạch 2 trụ cột: Điểm nội dung (Content) và Phong thái diễn đạt (Delivery). Cho phép sinh viên bấm vào từng câu để nghe lại đoạn âm thanh tương ứng.
+                  Đánh giá tách bạch 2 trụ cột: điểm nội dung (Content) và phong thái diễn đạt (Delivery). Cho phép sinh viên bấm vào từng câu để nghe lại đoạn âm thanh tương ứng.
                 </p>
               </div>
             </ScrollReveal>

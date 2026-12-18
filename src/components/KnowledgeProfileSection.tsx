@@ -165,7 +165,7 @@ export function KnowledgeProfileSection({
           </div>
           <div>
             <h2 className="text-xl font-bold font-serif text-neutral-900 tracking-tight">
-              Hồ Sơ Tri Thức Đồ Án & Dự Đoán Phản Biện
+              Hồ sơ tri thức đồ án & dự đoán phản biện
             </h2>
             <p className="text-xs text-neutral-500 mt-0.5">
               Phân tích từ toàn văn tài liệu bằng mô hình ngôn ngữ cục bộ
@@ -255,7 +255,7 @@ export function KnowledgeProfileSection({
               Hệ thống đang nghiên cứu toàn văn đồ án của bạn...
             </p>
             <p className="text-xs text-neutral-500 max-w-md mx-auto">
-              Đang trích xuất nội dung trọng tâm, phân tích lỗ hổng phương pháp và dự đoán các chủ đề câu hỏi từ Hệ thống.
+              Đang trích xuất nội dung trọng tâm, phân tích lỗ hổng phương pháp và dự đoán các chủ đề câu hỏi từ hệ thống.
             </p>
           </div>
         </div>
@@ -294,7 +294,7 @@ export function KnowledgeProfileSection({
             <div className="p-5 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-900">
                 <AlertTriangle className="w-4 h-4 text-amber-600" />
-                Điểm yếu & Khía cạnh Hệ thống phát hiện
+                Điểm yếu & khía cạnh hệ thống phát hiện
               </div>
               <ul className="space-y-2">
                 {data.defense_weaknesses.map((weakness, idx) => (
@@ -316,7 +316,7 @@ export function KnowledgeProfileSection({
               <div className="flex items-center gap-2">
                 <HelpCircle className="w-5 h-5 text-neutral-700" />
                 <h3 className="text-base font-bold font-serif text-neutral-900">
-                  Bộ câu hỏi dự đoán từ Hệ thống
+                  Bộ câu hỏi dự đoán từ hệ thống
                 </h3>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 font-semibold text-neutral-600">
                   {questions.length} câu
@@ -369,7 +369,7 @@ export function KnowledgeProfileSection({
                     delay={Math.min(idx % 4, 3) * 45}
                   >
                   <div
-                    className="p-4 rounded-xl border border-neutral-200 hover:border-[#D97757]/40 transition-all bg-white shadow-2xs space-y-3 card-hover-lift"
+                    className="p-4 rounded-xl border border-neutral-200 hover:border-neutral-300 transition-colors bg-white shadow-2xs space-y-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1.5 flex-1">

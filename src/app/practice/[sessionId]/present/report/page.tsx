@@ -360,8 +360,8 @@ function PresentationReportContent() {
             </div>
             <button
               onClick={() => void handleRetry()}
-              disabled={isRetrying}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60"
+              disabled={isRetrying || isAiProcessing}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{isRetrying ? "Đang xếp hàng..." : "Chạy lại xử lý"}</span>
@@ -525,7 +525,7 @@ function PresentationReportContent() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EAE4D9] space-y-1.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#D97757]">
-                  Bố cục & Thời lượng
+                  Bố cục & thời lượng
                 </h3>
                 <p className="text-xs sm:text-sm text-[#3A3733] leading-relaxed">
                   {holistic.structure_feedback}
@@ -593,7 +593,7 @@ function PresentationReportContent() {
                   delay={Math.min(idx % 4, 3) * 45}
                 >
                 <article
-                  className="bg-white rounded-3xl border border-[#EAE4D9] p-5 sm:p-6 shadow-xs space-y-3.5 card-hover-lift"
+                  className="bg-white rounded-3xl border border-[#EAE4D9] p-5 sm:p-6 shadow-xs space-y-3.5"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -703,7 +703,7 @@ function PresentationReportContent() {
           <section className="bg-white rounded-3xl border border-[#EAE4D9] p-5 shadow-xs space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97757]">
               <MessageSquare className="w-4 h-4" />
-              <span>Nhận xét của Giảng viên hướng dẫn</span>
+              <span>Nhận xét của giảng viên hướng dẫn</span>
             </div>
             <p className="text-sm text-[#1F1E1D] whitespace-pre-line leading-relaxed">
               {report.lecturer_note}

@@ -98,7 +98,7 @@ export default function LecturerDashboardSection({
       <div className="max-w-xl mx-auto my-12 bg-white rounded-3xl border border-rose-200 p-8 text-center shadow-xs">
         <AlertCircle className="w-8 h-8 text-rose-600 mx-auto mb-3" />
         <h2 className="font-serif text-xl text-[#1F1E1D] mb-2 font-normal">
-          Không thể tải dữ liệu Giảng viên
+          Không thể tải dữ liệu giảng viên
         </h2>
         <p className="text-sm text-[#706B63]">{error}</p>
       </div>
@@ -116,10 +116,10 @@ export default function LecturerDashboardSection({
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97757] mb-1.5">
               <GraduationCap className="w-4 h-4" />
-              <span>Không gian Giảng viên hướng dẫn</span>
+              <span>Không gian giảng viên hướng dẫn</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl text-[#1F1E1D] font-normal">
-              Sinh viên &amp; Đề tài phụ trách
+              Sinh viên &amp; đề tài phụ trách
             </h1>
             <p className="text-sm text-[#706B63] mt-1">
               Giảng viên:{" "}
@@ -166,7 +166,7 @@ export default function LecturerDashboardSection({
             Chưa có sinh viên nào được phân công
           </h2>
           <p className="text-sm text-[#706B63] leading-relaxed">
-            Khi sinh viên chọn Thầy/Cô làm Giảng viên hướng dẫn trong phần khởi tạo đề tài, danh sách đồ án, tài liệu và báo cáo luyện tập sẽ hiển thị tại đây.
+            Khi sinh viên chọn Thầy/Cô làm giảng viên hướng dẫn trong phần khởi tạo đề tài, danh sách đồ án, tài liệu và báo cáo luyện tập sẽ hiển thị tại đây.
           </p>
         </div>
       ) : (
@@ -181,7 +181,7 @@ export default function LecturerDashboardSection({
             return (
               <ScrollReveal key={p.project_id} delay={Math.min(idx % 5, 4) * 50}>
               <div
-                className="bg-white rounded-3xl border border-[#EAE4D9] hover:border-[#D97757]/50 p-5 sm:p-6 shadow-2xs card-hover-lift"
+                className="bg-white rounded-3xl border border-[#EAE4D9] hover:border-[#D97757]/50 p-5 sm:p-6 shadow-2xs transition-colors"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   {/* Left: Student & Project Identity + Key Metrics */}

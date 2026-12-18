@@ -167,7 +167,7 @@ export function EvaluationResultCard({
               onClick={onNextQuestion}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs sm:text-sm font-medium transition-colors shadow-xs cursor-pointer"
             >
-              <span>Tiếp tục Câu tiếp theo</span>
+              <span>Tiếp tục câu tiếp theo</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -313,7 +313,7 @@ export function EvaluationResultCard({
             <div className="flex items-center gap-2 mb-1">
               <Award className="w-4 h-4 text-[#D97757]" />
               <h3 className="font-serif text-lg sm:text-xl text-[#1F1E1D] font-medium leading-none">
-                Đánh giá của Hệ thống AI
+                Đánh giá của hệ thống AI
               </h3>
             </div>
             <p className="text-xs text-[#706B63]">
@@ -418,7 +418,7 @@ export function EvaluationResultCard({
               </span>
             </div>
             <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4D9]">
-              <span className="text-[#706B63] block mb-1">Trôi chảy & Ngắt nghỉ</span>
+              <span className="text-[#706B63] block mb-1">Trôi chảy & ngắt nghỉ</span>
               <span className="font-bold text-sm text-[#1F1E1D]">
                 {criterionScores.fluency?.toFixed(1) || "--"}/10
               </span>
@@ -456,7 +456,7 @@ export function EvaluationResultCard({
           <div className="flex items-center gap-2 mb-3">
             <Lightbulb className="w-4 h-4 text-amber-600" />
             <h4 className="text-xs font-bold text-amber-900 uppercase tracking-wide">
-              Điểm cần cải thiện & Gợi ý
+              Điểm cần cải thiện & gợi ý
             </h4>
           </div>
           <div className="space-y-2 text-xs sm:text-sm text-amber-950">
@@ -486,7 +486,7 @@ export function EvaluationResultCard({
           >
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#D97757]" />
-              <span>Câu trả lời mẫu định hướng (Tham khảo trước Hội đồng)</span>
+              <span>Câu trả lời mẫu định hướng (tham khảo trước hội đồng)</span>
             </div>
             {isModelAnswerOpen ? <ChevronUp className="w-4 h-4 text-[#706B63]" /> : <ChevronDown className="w-4 h-4 text-[#706B63]" />}
           </button>
@@ -503,7 +503,7 @@ export function EvaluationResultCard({
       <div className="pt-4 border-t border-[#F0EBE1] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <p className="text-[11px] text-[#706B63] max-w-md leading-relaxed">
           {evaluation.model_metadata?.disclaimer ||
-            "Đánh giá được tạo tự động bởi AI nhằm mục đích rèn luyện phản xạ bảo vệ đồ án tốt nghiệp, không thay thế nhận xét trực tiếp của Hội đồng Chuyên môn."}
+            "Đánh giá được tạo tự động bởi AI nhằm mục đích rèn luyện phản xạ bảo vệ đồ án tốt nghiệp, không thay thế nhận xét trực tiếp của hội đồng chuyên môn."}
         </p>
 
         <div className="flex items-center gap-2 shrink-0">

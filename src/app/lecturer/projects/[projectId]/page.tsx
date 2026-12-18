@@ -430,16 +430,16 @@ function LecturerProjectDetailContent() {
           <div className="pb-4 border-b border-[#F0EBE1]">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97757] mb-1">
               <BookOpen className="w-4 h-4" />
-              <span>Hồ sơ Tri thức</span>
+              <span>Hồ sơ tri thức</span>
             </div>
             <h2 className="font-serif text-xl text-[#1F1E1D] font-normal">
-              Tóm tắt nội dung &amp; Điểm cần lưu ý khi bảo vệ
+              Tóm tắt nội dung &amp; điểm cần lưu ý khi bảo vệ
             </h2>
           </div>
 
           {!kpData ? (
             <p className="pt-5 text-sm text-[#706B63]">
-              Chưa có Hồ sơ Tri thức sẵn sàng (hệ thống tự động tổng hợp sau khi tài liệu của sinh viên được xử lý xong).
+              Chưa có hồ sơ tri thức sẵn sàng (hệ thống tự động tổng hợp sau khi tài liệu của sinh viên được xử lý xong).
             </p>
           ) : (
             <div className="pt-5 space-y-5">
@@ -452,7 +452,7 @@ function LecturerProjectDetailContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] p-4 space-y-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C564E]">
-                    Mục tiêu &amp; Phương pháp chính
+                    Mục tiêu &amp; phương pháp chính
                   </h3>
                   <ul className="space-y-1.5 text-xs sm:text-sm text-[#443E37] list-disc pl-4">
                     {(kpData.objectives ?? []).slice(0, 3).map((obj, idx) => (
@@ -496,10 +496,10 @@ function LecturerProjectDetailContent() {
           <div className="pb-5 border-b border-[#F0EBE1]">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97757] mb-1">
               <Mic className="w-4 h-4" />
-              <span>Kết quả Luyện tập Bảo vệ</span>
+              <span>Kết quả luyện tập bảo vệ</span>
             </div>
             <h2 className="font-serif text-xl text-[#1F1E1D] font-normal">
-              Lịch sử phiên luyện tập &amp; Báo cáo đánh giá ({sessions.length})
+              Lịch sử phiên luyện tập &amp; báo cáo đánh giá ({sessions.length})
             </h2>
           </div>
 
@@ -526,7 +526,7 @@ function LecturerProjectDetailContent() {
                     return (
                       <ScrollReveal key={s.id} delay={Math.min(idx % 5, 4) * 45}>
                       <div
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 card-hover-lift"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 transition-colors"
                       >
                         <div className="flex items-start gap-3.5">
                           <div
@@ -583,7 +583,7 @@ function LecturerProjectDetailContent() {
                               {s.mode === "full_presentation" ? (
                                 <span className="inline-flex items-center gap-1.5">
                                   <Layers className="w-3.5 h-3.5" />
-                                  Thuyết trình Slide ({s.total_slides ?? 0} slide)
+                                  Thuyết trình slide ({s.total_slides ?? 0} slide)
                                 </span>
                               ) : (
                                 <>
@@ -609,7 +609,7 @@ function LecturerProjectDetailContent() {
                             }
                             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#DDD5C9] hover:border-[#D97757] text-[#1F1E1D] text-xs sm:text-sm font-medium transition-all group"
                           >
-                            <span>Xem báo cáo &amp; Ghi chú</span>
+                            <span>Xem báo cáo &amp; ghi chú</span>
                             <ArrowRight className="w-4 h-4 text-[#D97757] group-hover:translate-x-0.5 transition-transform" />
                           </Link>
                         </div>

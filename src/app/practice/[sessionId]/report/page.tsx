@@ -128,7 +128,7 @@ function QuestionReportCard({
   const handlePurgeOne = async () => {
     if (
       !confirm(
-        `Bạn muốn xóa vĩnh viễn bản ghi âm của Câu #${item.order_index}? Transcript và điểm số đánh giá vẫn được giữ nguyên.`
+        `Bạn muốn xóa vĩnh viễn bản ghi âm của câu #${item.order_index}? Transcript và điểm số đánh giá vẫn được giữ nguyên.`
       )
     ) {
       return;
@@ -136,7 +136,7 @@ function QuestionReportCard({
     setIsPurging(true);
     try {
       await practiceService.purgeAnswerAudio(sessionId, item.question_id);
-      toast.success(`Đã tiêu hủy file âm thanh Câu #${item.order_index}.`);
+      toast.success(`Đã tiêu hủy file âm thanh câu #${item.order_index}.`);
       onAudioPurged();
     } catch (err: unknown) {
       toast.error(
@@ -150,7 +150,7 @@ function QuestionReportCard({
   return (
     <article
       id={`report-q-${item.order_index}`}
-      className={`scroll-mt-24 bg-white rounded-3xl border p-5 sm:p-7 shadow-xs space-y-5 card-hover-lift ${
+      className={`scroll-mt-24 bg-white rounded-3xl border p-5 sm:p-7 shadow-xs space-y-5 ${
         isFailed ? "border-rose-200" : "border-[#EAE4D9]"
       }`}
     >
@@ -333,7 +333,7 @@ function QuestionReportCard({
               <div className="flex items-center gap-1.5 mb-2">
                 <Lightbulb className="w-4 h-4 text-amber-600" />
                 <h4 className="text-xs font-bold text-amber-900 uppercase tracking-wide">
-                  Thiếu sót &amp; Gợi ý cải thiện
+                  Thiếu sót &amp; gợi ý cải thiện
                 </h4>
               </div>
               <div className="space-y-1.5 text-xs sm:text-sm text-amber-950">
@@ -365,7 +365,7 @@ function QuestionReportCard({
             >
               <span className="inline-flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-[#D97757]" />
-                Xem điểm thành phần Rubric &amp; Câu trả lời mẫu gợi ý
+                Xem điểm thành phần Rubric &amp; câu trả lời mẫu gợi ý
               </span>
               {showRubricAndModel ? (
                 <ChevronUp className="w-4 h-4 text-[#706B63]" />
@@ -687,14 +687,14 @@ function SessionReportContent() {
           <BackLink
             href={isLecturer ? `/lecturer/projects/${report.project_id}` : "/dashboard"}
             className="w-9 h-9 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] flex items-center justify-center text-[#5C564E] transition-colors shrink-0"
-            title={isLecturer ? "Quay lại hồ sơ sinh viên" : "Quay lại Bảng điều khiển"}
+            title={isLecturer ? "Quay lại hồ sơ sinh viên" : "Quay lại bảng điều khiển"}
           >
             <ArrowLeft className="w-4 h-4" />
           </BackLink>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="font-serif text-lg sm:text-xl text-[#1F1E1D] font-medium leading-none">
-                Báo cáo Phiên #{report.session_number}
+                Báo cáo phiên #{report.session_number}
               </h1>
               <span
                 className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
@@ -745,7 +745,7 @@ function SessionReportContent() {
         <section className="lg:col-span-8 order-2 lg:order-1 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-serif text-xl text-[#1F1E1D] font-normal">
-              Chi tiết điểm từng câu &amp; Bản ghi âm
+              Chi tiết điểm từng câu &amp; bản ghi âm
             </h2>
 
             <div className="flex items-center gap-1.5">
@@ -880,7 +880,7 @@ function SessionReportContent() {
               </span>
             </div>
             <div className="p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE4D9]">
-              <span className="text-[11px] text-[#706B63] block">Lỗi / Trống</span>
+              <span className="text-[11px] text-[#706B63] block">Lỗi / trống</span>
               <span className="text-sm font-bold font-serif text-[#1F1E1D]">
                 {report.failed_count} lỗi • {report.unanswered_count} trống
               </span>
@@ -946,7 +946,7 @@ function SessionReportContent() {
                     key={q.question_id}
                     type="button"
                     onClick={() => handleJumpToQuestion(q.order_index)}
-                    title={`Nhảy tới Câu ${q.order_index}`}
+                    title={`Nhảy tới câu ${q.order_index}`}
                     className={`py-2 px-1 rounded-xl border text-center transition-all cursor-pointer hover:scale-[1.03] ${
                       isDone
                         ? getScoreBadgeClass(q.overall_score)
@@ -981,7 +981,7 @@ function SessionReportContent() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D97757] uppercase tracking-wider">
                   <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Ghi chú của Giảng viên</span>
+                  <span>Ghi chú của giảng viên</span>
                 </span>
                 {report.lecturer_note_updated_at && (
                   <span className="text-[10px] text-[#706B63]">
@@ -1037,7 +1037,7 @@ function SessionReportContent() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D97757] uppercase tracking-wider">
                     <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Nhận xét của Giảng viên</span>
+                    <span>Nhận xét của giảng viên</span>
                   </span>
                   {report.lecturer_note_updated_at && (
                     <span className="text-[10px] text-[#706B63]">

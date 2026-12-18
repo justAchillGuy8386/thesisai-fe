@@ -157,7 +157,7 @@ export default function PracticeSessionsSection({
   const handleCreateSession = async () => {
     if (!hasDocuments) {
       toast.warning(
-        "Vui lòng tải lên tài liệu đồ án trước khi bắt đầu luyện tập để Hội đồng AI có căn cứ sinh câu hỏi!"
+        "Vui lòng tải lên tài liệu đồ án trước khi bắt đầu luyện tập để hội đồng AI có căn cứ sinh câu hỏi!"
       );
       return;
     }
@@ -189,7 +189,7 @@ export default function PracticeSessionsSection({
       }
 
       toast.success(
-        `Đã tạo thành công Phiên #${newSession.session_number ?? newSession.id} với ${qCount} câu hỏi bảo vệ!`
+        `Đã tạo thành công phiên #${newSession.session_number ?? newSession.id} với ${qCount} câu hỏi bảo vệ!`
       );
       router.push(`/practice/${newSession.id}`);
     } catch (err: unknown) {
@@ -242,7 +242,7 @@ export default function PracticeSessionsSection({
       toast.dismiss(toastId);
       const slideCount = newSession.presentation?.total_slides ?? 0;
       toast.success(
-        `Đã mở phòng thuyết trình Phiên #${newSession.session_number ?? newSession.id} (${slideCount} slide)!`
+        `Đã mở phòng thuyết trình phiên #${newSession.session_number ?? newSession.id} (${slideCount} slide)!`
       );
       setIsSlidePickerOpen(false);
       router.push(`/practice/${newSession.id}/present`);
@@ -299,10 +299,10 @@ export default function PracticeSessionsSection({
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-[#D97757] uppercase tracking-wider mb-1">
             <Mic className="w-4 h-4" />
-            <span>Phòng Luyện Tập Bảo Vệ</span>
+            <span>Phòng luyện tập bảo vệ</span>
           </div>
           <h3 className="font-serif text-2xl text-[#1F1E1D] font-normal">
-            Lịch sử & Phiên Luyện tập Phản biện
+            Lịch sử & phiên luyện tập phản biện
           </h3>
           <p className="text-xs sm:text-sm text-[#706B63] mt-1">
             Bộ câu hỏi phân tầng (Dễ, Trung bình, Khó) kèm dàn ý và căn cứ trích dẫn từ tài liệu đồ án.
@@ -323,7 +323,7 @@ export default function PracticeSessionsSection({
             ) : (
               <>
                 <Presentation className="w-4 h-4 text-[#D97757]" />
-                <span>Thuyết trình Slide</span>
+                <span>Thuyết trình slide</span>
               </>
             )}
           </button>
@@ -444,7 +444,7 @@ export default function PracticeSessionsSection({
               return (
                 <ScrollReveal key={s.id} delay={Math.min(idx % 5, 4) * 45}>
                 <div
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 card-hover-lift"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-[#EAE4D9] bg-[#FAF8F5] hover:bg-white hover:border-[#D97757]/40 transition-colors duration-200"
                 >
                   <div className="flex items-start gap-3.5">
                     <div
