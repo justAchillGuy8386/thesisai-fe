@@ -1,4 +1,4 @@
-import { api, API_BASE_URL, getApiRequestHeaders } from "@/lib/api";
+import { api, apiFetch } from "@/lib/api";
 
 export type DocumentProcessingStatus =
   | "uploaded"
@@ -20,6 +20,10 @@ export interface DocumentItem {
   error_message?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export function isDocumentProcessing(doc: DocumentItem): boolean {
+  return ["uploaded", "extracting", "indexing"].includes(doc.processing_status);
 }
 
 export interface DocumentListResponse {
@@ -89,18 +93,22 @@ export const documentService = {
     );
   },
 
+  /** Extract and index a document again, for example after a processing error. */
+  async reprocessDocument(projectId: number, documentId: number): Promise<DocumentItem> {
+    return api.post<DocumentItem>(
+      `/projects/${projectId}/documents/${documentId}/reprocess`,
+      {}
+    );
+  },
+
   async downloadDocument(
     projectId: number,
     documentId: number,
     filename: string,
     openInNewTab: boolean = false
   ): Promise<void> {
-    const res = await fetch(
-      `${API_BASE_URL}/projects/${projectId}/documents/${documentId}/download`,
-      {
-        method: "GET",
-        headers: getApiRequestHeaders(),
-      }
+    const res = await apiFetch(
+      `/projects/${projectId}/documents/${documentId}/download`
     );
 
     if (!res.ok) {

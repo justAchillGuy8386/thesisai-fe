@@ -46,6 +46,12 @@ export default function RegisterPage() {
       return;
     }
 
+    // The server stores at most 72 bytes; an accented letter takes up to 3.
+    if (new TextEncoder().encode(password).length > 72) {
+      setErrorMessage("Mật khẩu quá dài. Vui lòng dùng tối đa 72 ký tự không dấu.");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -256,8 +262,8 @@ export default function RegisterPage() {
               </button>
             </form>
 
-            <p className="mt-4 text-[11px] sm:text-xs text-[#7A756D] text-center whitespace-nowrap overflow-hidden text-ellipsis">
-              Dữ liệu luận văn được bảo mật và phân tích mô hình cục bộ trên thiết bị của bạn.
+            <p className="mt-4 text-[11px] sm:text-xs text-[#7A756D] text-center">
+              Dữ liệu luận văn được phân tích trên máy chủ của dự án, không gửi tới dịch vụ AI bên thứ ba.
             </p>
           </div>
 

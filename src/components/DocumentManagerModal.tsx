@@ -5,6 +5,7 @@ import {
   documentService,
   DocumentItem,
   DOC_STATUS_MAP,
+  isDocumentProcessing,
 } from "@/services/documentService";
 import { toast } from "sonner";
 import {
@@ -38,6 +39,7 @@ export default function DocumentManagerModal({
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [reprocessingId, setReprocessingId] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -69,6 +71,41 @@ export default function DocumentManagerModal({
 
     fetchDocuments();
   }, [isOpen, projectId]);
+
+  // Follow documents that are still being processed
+  const hasProcessing = documents.some(isDocumentProcessing);
+  useEffect(() => {
+    if (!isOpen || !hasProcessing) return;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      try {
+        const res = await documentService.getDocuments(projectId);
+        if (cancelled) return;
+        setDocuments(res.documents);
+        setActiveVersion(res.active_version ?? null);
+        onDocumentsChangeRef.current(res.total);
+      } catch (err: unknown) {
+        console.warn("Document status polling failed, trying again:", err);
+      }
+    }, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [isOpen, hasProcessing, projectId]);
+
+  const handleReprocess = async (docId: number) => {
+    setReprocessingId(docId);
+    try {
+      const updated = await documentService.reprocessDocument(projectId, docId);
+      setDocuments((prev) => prev.map((d) => (d.id === docId ? updated : d)));
+      toast.success("Đã đưa tài liệu vào hàng đợi xử lý lại.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Không thể xử lý lại tài liệu.");
+    } finally {
+      setReprocessingId(null);
+    }
+  };
 
   // Handle file upload
   const handleUploadFile = async (file: File) => {
@@ -128,8 +165,8 @@ export default function DocumentManagerModal({
 
     setDeletingId(docId);
     try {
-      await documentService.deleteDocument(projectId, docId);
-      toast.success("Đã xóa tài liệu thành công.");
+      const result = await documentService.deleteDocument(projectId, docId);
+      toast.success(result.message || "Đã xóa tài liệu thành công.");
 
       // Refresh list
       const res = await documentService.getDocuments(projectId);
@@ -228,7 +265,7 @@ export default function DocumentManagerModal({
               <div className="flex flex-col items-center py-2">
                 <Loader2 className="w-9 h-9 animate-spin text-[#D97757] mb-3" />
                 <span className="text-sm font-semibold text-[#1F1E1D]">
-                  Đang tải lên và tính toán mã băm SHA-256...
+                  Đang tải tệp lên...
                 </span>
                 <span className="text-xs text-[#7A756D] mt-1">
                   Vui lòng chờ trong giây lát
@@ -247,7 +284,7 @@ export default function DocumentManagerModal({
                 </p>
                 <div className="inline-flex items-center gap-1.5 text-[11px] text-[#6F6A62] bg-white px-2.5 py-1 rounded-full border border-[#E0D9CE]">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Bảo mật 100%: Tệp được lưu trữ cục bộ và kiểm tra trùng lặp</span>
+                  <span>Tệp được lưu và phân tích trên máy chủ của dự án, không gửi tới dịch vụ AI bên thứ ba</span>
                 </div>
               </>
             )}
@@ -287,6 +324,7 @@ export default function DocumentManagerModal({
                   const badge = getFileBadge(doc.original_filename);
                   const statusInfo = DOC_STATUS_MAP[doc.processing_status] || DOC_STATUS_MAP.uploaded;
                   const isActive = !doc.is_archived;
+                  const isInUse = isActive && doc.processing_status === "ready";
 
                   return (
                     <div
@@ -311,14 +349,14 @@ export default function DocumentManagerModal({
                               {doc.original_filename}
                             </h4>
 
-                            {isActive ? (
+                            {isInUse ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                 <span>v{doc.version} &bull; Đang dùng cho RAG</span>
                               </span>
                             ) : (
                               <span className="text-[11px] text-[#7A756D] bg-[#EFEAE1] border border-[#DDD5C9] px-2 py-0.5 rounded-full shrink-0">
-                                v{doc.version} &bull; Bản lưu trữ
+                                v{doc.version} &bull; {isActive ? "Chưa dùng được" : "Bản lưu trữ"}
                               </span>
                             )}
                           </div>
@@ -350,6 +388,16 @@ export default function DocumentManagerModal({
 
                       {/* Right: Actions */}
                       <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                        {isActive && !isDocumentProcessing(doc) && (
+                          <button
+                            disabled={reprocessingId === doc.id}
+                            onClick={() => handleReprocess(doc.id)}
+                            className="px-3 py-1.5 rounded-xl border border-[#DDD5C9] text-xs font-medium text-[#1F1E1D] hover:bg-[#FAF7F2] transition-colors cursor-pointer disabled:opacity-50"
+                            title="Đọc lại và lập chỉ mục lại tài liệu này"
+                          >
+                            Xử lý lại
+                          </button>
+                        )}
                         <button
                           disabled={deletingId === doc.id}
                           onClick={() => handleDeleteDocument(doc.id, doc.original_filename)}
@@ -375,7 +423,7 @@ export default function DocumentManagerModal({
         <div className="pt-4 border-t border-[#EAE4D9] flex items-center justify-between text-xs text-[#7A756D]">
           <div className="flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-[#D97757]" />
-            <span>Khi tải lên bản mới, hệ thống tự động lưu trữ bản cũ để tránh lỗi thời RAG.</span>
+            <span>Bản cũ vẫn được dùng cho đến khi bản mới xử lý xong, sau đó mới chuyển sang lưu trữ.</span>
           </div>
           <button
             onClick={onClose}

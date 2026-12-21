@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Mic,
@@ -22,6 +22,7 @@ import {
   practiceService,
   PracticeSessionListItem,
   ProjectProgressCurveResponse,
+  QuestionGenerationJob,
 } from "@/services/practiceService";
 import { documentService, DocumentItem } from "@/services/documentService";
 import LearningProgressChart from "@/components/practice/LearningProgressChart";
@@ -42,14 +43,15 @@ function extractActiveSlideDocs(documents: DocumentItem[]): DocumentItem[] {
     const lower = d.original_filename.toLowerCase();
     return (
       lower.endsWith(".pptx") ||
-      lower.endsWith(".ppt") ||
       lower.endsWith(".pdf")
     );
   });
   activeSlideFiles.sort((a, b) => {
     const aPpt = a.original_filename.toLowerCase().endsWith(".pdf") ? 1 : 0;
     const bPpt = b.original_filename.toLowerCase().endsWith(".pdf") ? 1 : 0;
-    return aPpt - bPpt;
+    const aReady = a.processing_status === "ready" ? 0 : 1;
+    const bReady = b.processing_status === "ready" ? 0 : 1;
+    return aReady - bReady || aPpt - bPpt;
   });
   return activeSlideFiles;
 }
@@ -86,13 +88,23 @@ export default function PracticeSessionsSection({
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(
     () => (initialCache ? projectId : null)
   );
-  const [isCreating, setIsCreating] = useState(false);
+  const [generationJob, setGenerationJob] = useState<QuestionGenerationJob | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
   const [createErrorState, setCreateErrorState] = useState<{
     projectId: number;
     message: string;
     canResume: boolean;
     stopReason: string;
   } | null>(null);
+
+  const activeJob =
+    generationJob &&
+    generationJob.project_id === projectId &&
+    (generationJob.status === "queued" || generationJob.status === "running")
+      ? generationJob
+      : null;
+  const activeJobId = activeJob?.id ?? null;
+  const isCreating = isStarting || activeJob !== null;
 
   const activeError =
     createErrorState && createErrorState.projectId === projectId
@@ -154,6 +166,67 @@ export default function PracticeSessionsSection({
     };
   }, [projectId, documentsCount]);
 
+  const showGenerationError = useCallback(
+    (detail: ApiErrorDetail | null | undefined, fallback: string) => {
+      const message = detail?.message ?? fallback;
+      setCreateErrorState({
+        projectId,
+        message,
+        canResume: detail?.can_resume === true && (detail.verified ?? 0) > 0,
+        stopReason: detail?.stop_reason ?? detail?.code ?? "",
+      });
+      return message;
+    },
+    [projectId]
+  );
+
+  // Pick up a generation started earlier, for example before the page was reloaded
+  useEffect(() => {
+    if (!projectId) return;
+    let cancelled = false;
+    practiceService
+      .getLatestQuestionGeneration(projectId)
+      .then((job) => {
+        if (cancelled || !job) return;
+        setGenerationJob(job);
+        if (job.status === "failed") {
+          showGenerationError(job.error, "Lần sinh câu hỏi gần nhất không thành công.");
+        }
+      })
+      .catch((err: unknown) => {
+        console.warn("Could not read the question generation status:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, showGenerationError]);
+
+  // Follow the running generation until it ends
+  useEffect(() => {
+    if (activeJobId === null) return;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      try {
+        const job = await practiceService.getLatestQuestionGeneration(projectId);
+        if (cancelled || !job) return;
+        setGenerationJob(job);
+        if (job.status === "succeeded" && job.session_id) {
+          toast.success(`Đã tạo xong phiên luyện tập với ${job.target_questions} câu hỏi bảo vệ!`);
+          router.push(`/practice/${job.session_id}`);
+        } else if (job.status === "failed") {
+          toast.error(showGenerationError(job.error, "Không thể tạo bộ câu hỏi."));
+        }
+      } catch (err: unknown) {
+        // The generation goes on without this page, so a lost request is not a failure.
+        console.warn("Question generation polling failed, trying again:", err);
+      }
+    }, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [activeJobId, projectId, router, showGenerationError]);
+
   const handleCreateSession = async () => {
     if (!hasDocuments) {
       toast.warning(
@@ -162,38 +235,11 @@ export default function PracticeSessionsSection({
       return;
     }
 
-    setIsCreating(true);
+    setIsStarting(true);
     setCreateErrorState(null);
-    const toastId = toast.loading("Hệ thống đang phân tích tài liệu và biên soạn bộ 12 câu hỏi phản biện...");
     try {
-      const minRequired = 12;
-      const newSession = await practiceService.createPracticeSession(
-        projectId,
-        "question_answer",
-        minRequired
-      );
-      toast.dismiss(toastId);
-      const qCount = newSession.questions?.length ?? 0;
-
-      // Defensive client guard: standard session MUST contain exactly 12 verified questions
-      if (qCount !== minRequired) {
-        const mismatchMsg = `Nhận được ${qCount} câu, phiên này yêu cầu đúng ${minRequired} câu.`;
-        setCreateErrorState({
-          projectId,
-          message: mismatchMsg,
-          canResume: false,
-          stopReason: "invalid_question_count",
-        });
-        toast.error(mismatchMsg);
-        return;
-      }
-
-      toast.success(
-        `Đã tạo thành công phiên #${newSession.session_number ?? newSession.id} với ${qCount} câu hỏi bảo vệ!`
-      );
-      router.push(`/practice/${newSession.id}`);
+      setGenerationJob(await practiceService.startQuestionGeneration(projectId));
     } catch (err: unknown) {
-      toast.dismiss(toastId);
       const detail =
         err instanceof ApiError &&
         err.detail &&
@@ -201,22 +247,14 @@ export default function PracticeSessionsSection({
         !Array.isArray(err.detail)
           ? (err.detail as ApiErrorDetail)
           : undefined;
-      const canResume = detail?.can_resume === true && (detail.verified ?? 0) > 0;
-      const stopReason = detail?.stop_reason ?? detail?.code ?? "";
-      const message =
-        detail?.message ??
-        (err instanceof Error
-          ? err.message
-          : "Không thể tạo phiên luyện tập.");
-      setCreateErrorState({
-        projectId,
-        message,
-        canResume,
-        stopReason,
-      });
-      toast.error(message);
+      toast.error(
+        showGenerationError(
+          detail,
+          err instanceof Error ? err.message : "Không thể tạo phiên luyện tập."
+        )
+      );
     } finally {
-      setIsCreating(false);
+      setIsStarting(false);
     }
   };
 
@@ -312,7 +350,7 @@ export default function PracticeSessionsSection({
         <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
           <button
             onClick={handleSlideModeClick}
-            disabled={isCreating || isCreatingSlideSession}
+            disabled={isCreatingSlideSession}
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#DDD5C9] text-[#1F1E1D] text-xs sm:text-sm font-medium transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
           >
             {isCreatingSlideSession ? (
@@ -385,7 +423,18 @@ export default function PracticeSessionsSection({
 
       {/* Content */}
       <div className="pt-6">
-        {activeError && (
+        {activeJob && (
+          <div className="mb-5 p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0 mt-0.5" />
+            <span>
+              {activeJob.status === "queued"
+                ? "Yêu cầu sinh câu hỏi đang chờ tới lượt."
+                : `Đang đọc tài liệu và biên soạn ${activeJob.target_questions} câu hỏi.`}{" "}
+              Việc này có thể mất vài phút. Bạn có thể tải lại hoặc rời trang, kết quả vẫn được giữ.
+            </span>
+          </div>
+        )}
+        {activeError && !activeJob && (
           <div className="mb-5 p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 text-xs sm:text-sm text-rose-800">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -416,7 +465,7 @@ export default function PracticeSessionsSection({
               Chưa có phiên luyện tập nào
             </h4>
             <p className="text-xs sm:text-sm text-[#706B63] mb-5 leading-relaxed">
-              Bấm nút &ldquo;Bắt đầu phiên luyện tập mới&rdquo; để AI phân tích tài liệu và sinh bộ 12 câu hỏi phản biện bảo vệ đồ án của bạn.
+              Bấm nút &ldquo;Bắt đầu phiên vấn đáp&rdquo; để AI phân tích tài liệu và sinh bộ 12 câu hỏi phản biện bảo vệ đồ án của bạn.
             </p>
             <button
               onClick={handleCreateSession}

@@ -498,11 +498,11 @@ function PresentationReportContent() {
                   <h2 className="font-serif text-xl text-[#1F1E1D]">
                     2. Đánh giá tổng thể toàn bài
                   </h2>
-                  {pres.speech_metrics?.speaking_rate_wpm !== undefined && (
+                  {pres.speech_metrics?.speaking_rate_wpm != null && (
                     <p className="text-xs text-[#706B63] mt-0.5">
                       Nhịp nói trung bình:{" "}
                       <strong>{Math.round(pres.speech_metrics.speaking_rate_wpm)} từ/phút</strong>
-                      {pres.speech_metrics.hesitation_pauses_count !== undefined
+                      {pres.speech_metrics.hesitation_pauses_count != null
                         ? ` · ${pres.speech_metrics.hesitation_pauses_count} khoảng ngập ngừng`
                         : ""}
                     </p>

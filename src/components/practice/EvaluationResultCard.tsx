@@ -32,7 +32,10 @@ interface EvaluationResultCardProps {
   answer: AnswerDetailResponse;
   evaluation: AnswerEvaluationResponse | null;
   onReevaluate: () => Promise<void>;
-  onRerecord: () => void;
+  /** Queue a failed answer again, from its saved transcript or recording */
+  onRetry: () => Promise<void>;
+  /** Absent once the session has ended, because it no longer accepts recordings */
+  onRerecord?: () => void;
   onAudioPurged: () => void;
   hasNextQuestion?: boolean;
   onNextQuestion?: () => void;
@@ -46,6 +49,7 @@ export function EvaluationResultCard({
   answer,
   evaluation,
   onReevaluate,
+  onRetry,
   onRerecord,
   onAudioPurged,
   hasNextQuestion = false,
@@ -71,7 +75,7 @@ export function EvaluationResultCard({
     setIsPurgingAudio(true);
     try {
       await practiceService.purgeAnswerAudio(sessionId, questionId);
-      toast.success("Đã tiêu hủy tệp âm thanh thành công theo chuẩn Privacy-by-Design.");
+      toast.success("Đã xóa tệp âm thanh.");
       onAudioPurged();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Không thể tiêu hủy tệp âm thanh.");
@@ -87,6 +91,17 @@ export function EvaluationResultCard({
       toast.success("Đã hoàn thành chấm điểm lại!");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Không thể thực hiện chấm điểm lại.");
+    } finally {
+      setIsReevaluating(false);
+    }
+  };
+
+  const handleRetryClick = async () => {
+    setIsReevaluating(true);
+    try {
+      await onRetry();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Không thể xử lý lại câu trả lời.");
     } finally {
       setIsReevaluating(false);
     }
@@ -188,14 +203,29 @@ export function EvaluationResultCard({
         <p className="text-xs text-[#706B63] max-w-sm mx-auto mb-5 leading-relaxed">
           {answer.error_fields?.error || "Đã xảy ra lỗi trong quá trình xử lý âm thanh hoặc chấm điểm."}
         </p>
-        <button
-          type="button"
-          onClick={onRerecord}
-          className="px-5 py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
-        >
-          <Mic className="w-4 h-4" />
-          <span>Thu âm trả lời lại</span>
-        </button>
+        <div className="flex items-center justify-center gap-3 flex-wrap">
+          {(answer.transcript || answer.audio_status === "active") && (
+            <button
+              type="button"
+              onClick={handleRetryClick}
+              disabled={isReevaluating}
+              className="px-5 py-2.5 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-[#1F1E1D] text-xs font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {isReevaluating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              <span>Xử lý lại</span>
+            </button>
+          )}
+          {onRerecord && (
+          <button
+            type="button"
+            onClick={onRerecord}
+            className="px-5 py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Mic className="w-4 h-4" />
+            <span>Thu âm trả lời lại</span>
+          </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -278,7 +308,34 @@ export function EvaluationResultCard({
     );
   }
 
+  // Older answers may hold a word-count score saved while the AI model was unreachable
+  if (evaluation.model_metadata?.is_fallback) {
+    return (
+      <div className="bg-white rounded-3xl border border-amber-200 p-6 sm:p-8 shadow-xs text-center">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <h3 className="font-serif text-lg text-[#1F1E1D] font-normal mb-1">
+          Câu trả lời này chưa được AI chấm
+        </h3>
+        <p className="text-xs text-[#706B63] max-w-sm mx-auto mb-5 leading-relaxed">
+          Mô hình AI không phản hồi khi bạn nộp bài nên chưa có điểm. Bản ghi lời vẫn được lưu, bạn có thể chấm lại.
+        </p>
+        <button
+          type="button"
+          onClick={handleReevaluateClick}
+          disabled={isReevaluating}
+          className="px-5 py-2.5 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+        >
+          {isReevaluating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+          <span>Chấm lại</span>
+        </button>
+      </div>
+    );
+  }
+
   const overall = evaluation.overall_score;
+  const deliveryScore = evaluation.delivery_score ?? null;
   const scoreColor =
     overall >= 8.0
       ? "text-emerald-700 bg-emerald-50 border-emerald-200"
@@ -316,7 +373,12 @@ export function EvaluationResultCard({
               </h3>
             </div>
             <p className="text-xs text-[#706B63]">
-              Nội dung học thuật: <strong className="text-[#1F1E1D]">{evaluation.content_score.toFixed(1)}</strong> (80%) • Phong thái: <strong className="text-[#1F1E1D]">{evaluation.delivery_score?.toFixed(1) || "7.5"}</strong> (20%)
+              Nội dung học thuật: <strong className="text-[#1F1E1D]">{evaluation.content_score.toFixed(1)}</strong>{" "}
+              {deliveryScore === null ? (
+                <>(100%) • Phong thái: chưa đo được</>
+              ) : (
+                <>(80%) • Phong thái: <strong className="text-[#1F1E1D]">{deliveryScore.toFixed(1)}</strong> (20%)</>
+              )}
             </p>
           </div>
         </div>
@@ -517,6 +579,7 @@ export function EvaluationResultCard({
             <span>Chấm lại</span>
           </button>
 
+          {onRerecord && (
           <button
             type="button"
             onClick={onRerecord}
@@ -526,6 +589,7 @@ export function EvaluationResultCard({
             <Mic className="w-3.5 h-3.5" />
             <span>Thu âm lại</span>
           </button>
+          )}
         </div>
       </div>
     </div>
