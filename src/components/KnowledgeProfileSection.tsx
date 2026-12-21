@@ -93,11 +93,15 @@ export function KnowledgeProfileSection({
     let interval: NodeJS.Timeout | null = null;
     if (generating) {
       interval = setInterval(async () => {
-        const data = await knowledgeProfileService.getKnowledgeProfile(projectId);
-        if (data && data.status !== "generating") {
-          setProfile(data);
-          setCachedData(`kp:${projectId}`, data);
-          setGenerating(false);
+        try {
+          const data = await knowledgeProfileService.getKnowledgeProfile(projectId);
+          if (data && data.status !== "generating") {
+            setProfile(data);
+            setCachedData(`kp:${projectId}`, data);
+            setGenerating(false);
+          }
+        } catch (err: unknown) {
+          console.warn("Knowledge profile polling failed, trying again:", err);
         }
       }, 3000);
     }
@@ -168,7 +172,7 @@ export function KnowledgeProfileSection({
               Hồ sơ tri thức đồ án & dự đoán phản biện
             </h2>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Phân tích từ toàn văn tài liệu bằng mô hình ngôn ngữ cục bộ
+              Phân tích từ các đoạn tiêu biểu trong tài liệu bằng mô hình AI trên máy chủ của dự án
             </p>
           </div>
         </div>
@@ -224,7 +228,9 @@ export function KnowledgeProfileSection({
           </div>
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-neutral-800">
-              Chưa kích hoạt phân tích tri thức đồ án
+              {profile?.status === "failed"
+                ? "Lần phân tích gần nhất không thành công"
+                : "Chưa kích hoạt phân tích tri thức đồ án"}
             </h3>
             <p className="text-xs text-neutral-500 max-w-lg mx-auto">
               Hệ thống sẽ tổng hợp tóm tắt cốt lõi, phát hiện các điểm yếu tiềm ẩn và dự đoán bộ câu hỏi phản biện theo các chủ đề trọng tâm.
@@ -252,7 +258,7 @@ export function KnowledgeProfileSection({
           </div>
           <div className="space-y-1">
             <p className="text-sm font-semibold text-neutral-900">
-              Hệ thống đang nghiên cứu toàn văn đồ án của bạn...
+              Hệ thống đang phân tích đồ án của bạn...
             </p>
             <p className="text-xs text-neutral-500 max-w-md mx-auto">
               Đang trích xuất nội dung trọng tâm, phân tích lỗ hổng phương pháp và dự đoán các chủ đề câu hỏi từ hệ thống.
@@ -264,6 +270,17 @@ export function KnowledgeProfileSection({
       {/* State: Ready */}
       {profile?.status === "ready" && data && !generating && (
         <div className="space-y-6">
+          {data.source !== "llm" && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {data.source === "template"
+                  ? "Mô hình AI chưa phân tích được tài liệu, nên nội dung dưới đây là mẫu chung theo ngành, không phải nhận xét về đồ án của bạn. Hãy bấm “Cập nhật hồ sơ” để thử lại."
+                  : "Hồ sơ này được tạo bằng phiên bản cũ và có thể là nội dung mẫu. Hãy bấm “Cập nhật hồ sơ” để phân tích lại."}
+              </span>
+            </div>
+          )}
+
           {/* Executive Summary & Tech */}
           <div className="p-5 rounded-2xl bg-neutral-50 border border-neutral-200/80 space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">

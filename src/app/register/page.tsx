@@ -19,6 +19,8 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<"student" | "lecturer">("student");
 
+  const [inviteCode, setInviteCode] = useState("");
+
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -46,6 +48,17 @@ export default function RegisterPage() {
       return;
     }
 
+    // The server stores at most 72 bytes; an accented letter takes up to 3.
+    if (new TextEncoder().encode(password).length > 72) {
+      setErrorMessage("Mật khẩu quá dài. Vui lòng dùng tối đa 72 ký tự không dấu.");
+      return;
+    }
+
+    if (role === "lecturer" && !inviteCode.trim()) {
+      setErrorMessage("Vui lòng nhập mã giảng viên do quản trị viên cung cấp.");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -54,6 +67,7 @@ export default function RegisterPage() {
         email: email.trim().toLowerCase(),
         password,
         role,
+        ...(role === "lecturer" ? { invite_code: inviteCode.trim() } : {}),
       });
 
       const loginRes = await api.post<AuthResponse>("/auth/login", {
@@ -240,6 +254,27 @@ export default function RegisterPage() {
                 </div>
               </div>
 
+              {role === "lecturer" && (
+                <div>
+                  <label
+                    htmlFor="inviteCode"
+                    className="block text-sm font-medium text-[#4D4B46] mb-1.5"
+                  >
+                    Mã giảng viên
+                  </label>
+                  <input
+                    id="inviteCode"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="Do quản trị viên cung cấp"
+                    className="w-full px-4 py-3 rounded-xl border border-[#D5D0C5] bg-[#FFFFFF] text-[#1F1E1D] text-base placeholder:text-[#A09B90] focus:outline-none focus:border-[#D97757] focus:ring-2 focus:ring-[#D97757]/15 transition-all"
+                  />
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={isLoading}
@@ -256,8 +291,8 @@ export default function RegisterPage() {
               </button>
             </form>
 
-            <p className="mt-4 text-[11px] sm:text-xs text-[#7A756D] text-center whitespace-nowrap overflow-hidden text-ellipsis">
-              Dữ liệu luận văn được bảo mật và phân tích mô hình cục bộ trên thiết bị của bạn.
+            <p className="mt-4 text-[11px] sm:text-xs text-[#7A756D] text-center">
+              Dữ liệu luận văn được phân tích trên máy chủ của dự án, không gửi tới dịch vụ AI bên thứ ba.
             </p>
           </div>
 

@@ -32,7 +32,10 @@ interface EvaluationResultCardProps {
   answer: AnswerDetailResponse;
   evaluation: AnswerEvaluationResponse | null;
   onReevaluate: () => Promise<void>;
-  onRerecord: () => void;
+  /** Queue a failed answer again, from its saved transcript or recording */
+  onRetry: () => Promise<void>;
+  /** Absent once the session has ended, because it no longer accepts recordings */
+  onRerecord?: () => void;
   onAudioPurged: () => void;
   hasNextQuestion?: boolean;
   onNextQuestion?: () => void;
@@ -46,6 +49,7 @@ export function EvaluationResultCard({
   answer,
   evaluation,
   onReevaluate,
+  onRetry,
   onRerecord,
   onAudioPurged,
   hasNextQuestion = false,
@@ -71,7 +75,7 @@ export function EvaluationResultCard({
     setIsPurgingAudio(true);
     try {
       await practiceService.purgeAnswerAudio(sessionId, questionId);
-      toast.success("Đã tiêu hủy tệp âm thanh thành công theo chuẩn Privacy-by-Design.");
+      toast.success("Đã xóa tệp âm thanh.");
       onAudioPurged();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Không thể tiêu hủy tệp âm thanh.");
@@ -87,6 +91,17 @@ export function EvaluationResultCard({
       toast.success("Đã hoàn thành chấm điểm lại!");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Không thể thực hiện chấm điểm lại.");
+    } finally {
+      setIsReevaluating(false);
+    }
+  };
+
+  const handleRetryClick = async () => {
+    setIsReevaluating(true);
+    try {
+      await onRetry();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Không thể xử lý lại câu trả lời.");
     } finally {
       setIsReevaluating(false);
     }
@@ -189,17 +204,18 @@ export function EvaluationResultCard({
           {answer.error_fields?.error || "Đã xảy ra lỗi trong quá trình xử lý âm thanh hoặc chấm điểm."}
         </p>
         <div className="flex items-center justify-center gap-3 flex-wrap">
-          {answer.transcript && (
+          {(answer.transcript || answer.audio_status === "active") && (
             <button
               type="button"
-              onClick={handleReevaluateClick}
+              onClick={handleRetryClick}
               disabled={isReevaluating}
               className="px-5 py-2.5 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-[#1F1E1D] text-xs font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isReevaluating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-              <span>Chấm lại</span>
+              <span>Xử lý lại</span>
             </button>
           )}
+          {onRerecord && (
           <button
             type="button"
             onClick={onRerecord}
@@ -208,6 +224,7 @@ export function EvaluationResultCard({
             <Mic className="w-4 h-4" />
             <span>Thu âm trả lời lại</span>
           </button>
+          )}
         </div>
       </div>
     );
@@ -562,6 +579,7 @@ export function EvaluationResultCard({
             <span>Chấm lại</span>
           </button>
 
+          {onRerecord && (
           <button
             type="button"
             onClick={onRerecord}
@@ -571,6 +589,7 @@ export function EvaluationResultCard({
             <Mic className="w-3.5 h-3.5" />
             <span>Thu âm lại</span>
           </button>
+          )}
         </div>
       </div>
     </div>

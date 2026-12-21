@@ -1,8 +1,16 @@
 "use client";
 
-import React, { createContext, useContext, useSyncExternalStore, ReactNode } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+  ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
-import { User } from "@/lib/api";
+import { toast } from "sonner";
+import { AUTH_EXPIRED_EVENT, User } from "@/lib/api";
 import { clearAllPageState } from "@/lib/pageStateCache";
 
 interface AuthSnapshot {
@@ -137,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     emitAuthStoreChange();
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     clearAllPageState();
     try {
       localStorage.removeItem("thesisai_token");
@@ -154,7 +162,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     emitAuthStoreChange();
     router.replace("/login");
-  };
+  }, [router]);
+
+  useEffect(() => {
+    const handleExpired = () => {
+      logout();
+      toast.error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", { id: "auth-expired" });
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+  }, [logout]);
 
   return (
     <AuthContext.Provider

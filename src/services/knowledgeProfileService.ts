@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
 export interface AnticipatedQuestion {
   role: "THỰC TẾ & ỨNG DỤNG" | "PHƯƠNG PHÁP LUẬN" | "CHUYÊN MÔN" | string;
@@ -14,6 +14,8 @@ export interface KnowledgeProfileData {
   contributions: string[];
   defense_weaknesses: string[];
   anticipated_questions: AnticipatedQuestion[];
+  /** "template": generic text for the field, because the AI model gave no usable answer. */
+  source?: "llm" | "template" | null;
 }
 
 export interface KnowledgeProfileResponse {
@@ -33,10 +35,10 @@ export const knowledgeProfileService = {
       return await api.get<KnowledgeProfileResponse>(`/projects/${projectId}/knowledge-profile`);
     } catch (err: unknown) {
       // 404 means no profile generated yet
-      if (err instanceof Error && err.message.includes("chưa có Hồ sơ Tri thức")) {
+      if (err instanceof ApiError && err.status === 404) {
         return null;
       }
-      return null;
+      throw err;
     }
   },
 

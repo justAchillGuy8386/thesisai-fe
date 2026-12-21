@@ -28,6 +28,7 @@ import {
   SlideTranscriptItem,
 } from "@/services/practiceService";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
+import { useUnloadWarning } from "@/hooks/useUnloadWarning";
 import BackLink from "@/components/BackLink";
 
 const PRESENTATION_AUDIO_BITRATE = 48000; // 48 kbps Opus (~7.2 MB for 20 min)
@@ -221,6 +222,8 @@ function PresentationRoomContent() {
       clearInterval(timer);
     };
   }, [sessionId, processingStatus]);
+
+  useUnloadWarning(recorder.isRecording || isSubmitting || pendingSubmission !== null);
 
   // Clean up object URLs on unmount
   useEffect(() => {

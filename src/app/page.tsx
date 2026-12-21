@@ -70,7 +70,7 @@ export default function LandingPage() {
             {/* Subtitle Paragraph */}
             <p className="font-sans text-base sm:text-lg md:text-xl text-[#2B2926] max-w-2xl mx-auto leading-relaxed mb-8 font-normal">
               Hệ thống AI phản biện và luyện tập bảo vệ đồ án bằng giọng nói (Voice-first),
-              bám sát 100% tài liệu nghiên cứu của sinh viên (Local RAG) và chạy tối ưu trên máy cá nhân.
+              đặt câu hỏi và đối chiếu câu trả lời dựa trên chính tài liệu nghiên cứu của sinh viên.
             </p>
 
             {/* Action CTA Buttons */}
@@ -100,11 +100,11 @@ export default function LandingPage() {
               </span>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#E5DFD5] text-xs sm:text-[13px] text-[#4A453E] font-medium shadow-2xs backdrop-blur-xs">
                 <FileText className="w-3.5 h-3.5 text-[#D97757]" />
-                RAG tài liệu luận văn (Local-First)
+                Câu hỏi dựa trên tài liệu luận văn
               </span>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#E5DFD5] text-xs sm:text-[13px] text-[#4A453E] font-medium shadow-2xs backdrop-blur-xs">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#D97757]" />
-                Bảo mật công trình 100%
+                Không gửi tới AI bên thứ ba
               </span>
             </div>
           </div>
@@ -289,7 +289,7 @@ export default function LandingPage() {
                     Tri thức từ tài liệu đồ án
                   </span>
                   <p className="text-sm sm:text-[15px] text-[#5C564E] leading-relaxed">
-                    Lập chỉ mục vector ngữ nghĩa HNSW trên chính bản báo cáo luận văn của bạn, đối chiếu câu trả lời với từng trang đề cương.
+                    Lập chỉ mục ngữ nghĩa trên chính bản báo cáo luận văn của bạn, đối chiếu câu trả lời với các đoạn liên quan.
                   </p>
                 </div>
               </div>
@@ -303,10 +303,10 @@ export default function LandingPage() {
                     16 GB
                   </h3>
                   <span className="text-sm font-semibold text-[#D97757] block mb-3.5">
-                    Tối ưu hóa chạy local
+                    Mô hình AI tự vận hành
                   </span>
                   <p className="text-sm sm:text-[15px] text-[#5C564E] leading-relaxed">
-                    Chạy hoàn toàn cục bộ trên laptop với Ollama và faster-whisper. Kiểm soát chặt chẽ concurrency, không bao giờ tràn RAM (OOM).
+                    Nhận dạng giọng nói và chấm điểm chạy bằng faster-whisper và Ollama trên máy chủ của dự án, xử lý lần lượt từng yêu cầu.
                   </p>
                 </div>
               </div>
@@ -323,7 +323,7 @@ export default function LandingPage() {
                     Bảo mật công trình
                   </span>
                   <p className="text-sm sm:text-[15px] text-[#5C564E] leading-relaxed">
-                    Bảo vệ công trình nghiên cứu của bạn an toàn 100%. File âm thanh tự động dọn dẹp theo vòng đời, không gửi dữ liệu ra ngoài.
+                    Tài liệu và bản ghi âm được lưu trên máy chủ của dự án, không gửi tới dịch vụ AI bên thứ ba. File âm thanh tự động được xóa sau thời hạn lưu trữ.
                   </p>
                 </div>
               </div>
@@ -364,7 +364,7 @@ export default function LandingPage() {
                         Nạp tài liệu & lập chỉ mục
                       </h3>
                       <p className="text-sm sm:text-[15px] text-[#5C564E] leading-relaxed">
-                        Tải lên đề cương hoặc toàn văn luận văn (PDF, DOCX). Hệ thống tự động bóc tách chương mục, bảng biểu, công thức và đánh chỉ mục vector HNSW cục bộ siêu tốc.
+                        Tải lên đề cương hoặc toàn văn luận văn (PDF, DOCX). Hệ thống tự động bóc tách chương mục, bảng biểu và lập chỉ mục để tìm kiếm theo ý nghĩa.
                       </p>
                     </div>
                     <div className="mt-5 pt-3 border-t border-[#F2ECE1] text-xs font-semibold text-[#D97757]">
@@ -448,7 +448,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="pt-6 border-t border-[#EFE9DF] text-xs text-[#8C857B] italic">
-                  Dữ liệu âm thanh và tài liệu nghiên cứu hoàn toàn thuộc quyền sở hữu của bạn, xử lý an toàn 100% trên máy cá nhân.
+                  Dữ liệu âm thanh và tài liệu nghiên cứu thuộc quyền sở hữu của bạn. Bạn có thể xóa bản ghi âm bất cứ lúc nào.
                 </div>
               </div>
 
@@ -546,7 +546,7 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <p className="text-base sm:text-lg text-[#5C564E] leading-relaxed">
-                  Tự động nhận diện cấu trúc chương mục, số trang, slide thuyết trình. Đánh chỉ mục vector HNSW cosine ops trong PostgreSQL (pgvector) cho tốc độ tìm kiếm siêu tốc.
+                  Tự động nhận diện cấu trúc chương mục, số trang, slide thuyết trình. Lưu vector trong PostgreSQL (pgvector) để tìm các đoạn liên quan theo ý nghĩa.
                 </p>
               </div>
             </ScrollReveal>
@@ -668,7 +668,7 @@ export default function LandingPage() {
             <span>Hệ thống luyện tập bảo vệ đồ án tốt nghiệp với AI</span>
           </div>
           <div className="text-xs sm:text-sm text-[#8A847B]">
-            Local-First &bull; Privacy by Design
+            AI tự vận hành &bull; Không gửi tới bên thứ ba
           </div>
         </div>
       </footer>

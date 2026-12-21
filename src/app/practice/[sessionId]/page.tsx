@@ -28,6 +28,7 @@ import {
   AnswerEvaluationResponse,
 } from "@/services/practiceService";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
+import { useUnloadWarning } from "@/hooks/useUnloadWarning";
 import { VoiceRecorderSection } from "@/components/practice/VoiceRecorderSection";
 import { EvaluationResultCard } from "@/components/practice/EvaluationResultCard";
 import BackLink from "@/components/BackLink";
@@ -159,8 +160,17 @@ function PracticeRoomContent() {
     [sessionId]
   );
 
+  const hasUnsentRecording = recorder.isRecording || recorder.audioBlob !== null;
+  useUnloadWarning(hasUnsentRecording);
+
   const handleSelectQuestionIndex = (nextIdx: number) => {
     if (nextIdx === currentIdx) return;
+    if (
+      hasUnsentRecording &&
+      !confirm("Bản ghi âm của câu này chưa được nộp và sẽ bị bỏ. Bạn vẫn muốn chuyển câu?")
+    ) {
+      return;
+    }
     recorder.resetRecording();
     setCurrentIdx(nextIdx);
   };
@@ -241,7 +251,7 @@ function PracticeRoomContent() {
               fetchQuestionAnswerAndEvaluation(item.question_id, isCompletedRef.current);
             }
           } else if (wasPending && nextSt === "failed") {
-            toast.error(`Câu ${item.order_index} xử lý thất bại. Bạn có thể mở lại câu này để thu âm lại.`);
+            toast.error(`Câu ${item.order_index} xử lý thất bại. Bạn có thể mở câu này để xử lý lại hoặc thu âm lại.`);
             if (currentQIdRef.current === item.question_id) {
               fetchQuestionAnswerAndEvaluation(item.question_id, isCompletedRef.current);
             }
@@ -346,6 +356,35 @@ function PracticeRoomContent() {
       .getSessionProgress(sessionId)
       .then((p) => setProgress(p))
       .catch(() => {});
+  };
+
+  // Queue a failed answer again
+  const handleRetryAnswer = async () => {
+    if (!currentQ || !sessionId) return;
+    const res = await practiceService.retryAnswer(sessionId, currentQ.id);
+    prevStatusMapRef.current[currentQ.id] = res.processing_status;
+    setAnswersMap((prev) => ({
+      ...prev,
+      [currentQ.id]: { ...prev[currentQ.id], processing_status: "queued" },
+    }));
+    practiceService
+      .getSessionProgress(sessionId)
+      .then((p) => setProgress(p))
+      .catch(() => {});
+  };
+
+  // Let the student record again in a session that has already ended
+  const handleReopenSession = async () => {
+    if (!session) return;
+    setIsUpdatingStatus(true);
+    try {
+      setSession(await practiceService.updateSessionStatus(session.id, "in_progress"));
+      toast.success("Đã mở lại phiên. Bạn có thể thu âm lại các câu trả lời.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Không thể mở lại phiên.");
+    } finally {
+      setIsUpdatingStatus(false);
+    }
   };
 
   // Open finish-session modal after checking latest background job progress
@@ -522,13 +561,22 @@ function PracticeRoomContent() {
 
         <div className="flex items-center gap-3">
           {isCompleted ? (
-            <Link
-              href={`/practice/${session.id}/report`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-xs font-medium text-white transition-colors shadow-xs"
-            >
-              <span>Xem báo cáo tổng kết</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
+            <>
+              <button
+                onClick={handleReopenSession}
+                disabled={isUpdatingStatus}
+                className="px-4 py-2 rounded-xl border border-[#DDD5C9] bg-white hover:bg-[#FAF7F2] text-xs font-medium text-[#1F1E1D] transition-colors cursor-pointer disabled:opacity-60"
+              >
+                Mở lại phiên
+              </button>
+              <Link
+                href={`/practice/${session.id}/report`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C86B4D] text-xs font-medium text-white transition-colors shadow-xs"
+              >
+                <span>Xem báo cáo tổng kết</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </>
           ) : (
             <button
               onClick={handleCompleteSession}
@@ -707,16 +755,18 @@ function PracticeRoomContent() {
             </h2>
 
             {/* Document Grounding Citation Badge */}
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4D9] text-xs text-[#5C564E] mb-6">
-              <BookOpen className="w-4 h-4 text-[#D97757] shrink-0" />
-              <span>
-                Căn cứ tài liệu:{" "}
-                <strong className="text-[#1F1E1D]">
-                  {currentQ.source_chunk_ids?.length || 1} đoạn trích
-                </strong>{" "}
-                xuất xứ trực tiếp từ đồ án của bạn.
-              </span>
-            </div>
+            {(currentQ.source_chunk_ids?.length ?? 0) > 0 && (
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE4D9] text-xs text-[#5C564E] mb-6">
+                <BookOpen className="w-4 h-4 text-[#D97757] shrink-0" />
+                <span>
+                  Căn cứ tài liệu:{" "}
+                  <strong className="text-[#1F1E1D]">
+                    {currentQ.source_chunk_ids.length} đoạn trích
+                  </strong>{" "}
+                  xuất xứ trực tiếp từ đồ án của bạn.
+                </span>
+              </div>
+            )}
 
             {/* Expected Answer Outline Accordion (Toggle) */}
             <div className="rounded-2xl border border-[#E0D9CE] overflow-hidden bg-[#FAF8F5]">
@@ -791,9 +841,12 @@ function PracticeRoomContent() {
               answer={currentAnswer}
               evaluation={currentEvaluation}
               onReevaluate={handleReevaluate}
-              onRerecord={() => {
-                setIsRerecordingMap((prev) => ({ ...prev, [currentQ.id]: true }));
-              }}
+              onRetry={handleRetryAnswer}
+              onRerecord={
+                isCompleted
+                  ? undefined
+                  : () => setIsRerecordingMap((prev) => ({ ...prev, [currentQ.id]: true }))
+              }
               onAudioPurged={() => fetchQuestionAnswerAndEvaluation(currentQ.id, isCompleted)}
               hasNextQuestion={currentIdx < session.questions.length - 1}
               onNextQuestion={() => {

@@ -54,6 +54,8 @@ export default function DashboardPage() {
   const [isFetchingProject, setIsFetchingProject] = useState<boolean>(
     () => !(user?.role === "lecturer" || Boolean(initialCache))
   );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form states for creating a new project
@@ -97,11 +99,15 @@ export default function DashboardPage() {
           projectService.getLecturers().catch(() => []),
         ]);
         if (cancelled) return;
+        setLoadError(null);
         setProject(projData);
         setLecturers(lecsData);
         setCachedData(cacheKey, { project: projData, lecturers: lecsData });
       } catch (err: unknown) {
         console.error("Failed to load dashboard data:", err);
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "Không thể tải đề tài của bạn.");
+        }
       } finally {
         if (!cancelled) {
           setIsFetchingProject(false);
@@ -114,7 +120,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, user, loadAttempt]);
 
   // Handle Create Project
   const handleCreateProject = async (e: React.FormEvent) => {
@@ -248,7 +254,26 @@ export default function DashboardPage() {
           /* STUDENT VIEW                                                          */
           /* ===================================================================== */
           <>
-            {!project ? (
+            {!project && loadError ? (
+              /* A failed request says nothing about whether the student has a project. */
+              <div className="max-w-xl mx-auto bg-white rounded-3xl border border-[#E2DDD3] p-8 sm:p-10 text-center shadow-xs">
+                <AlertCircle className="w-9 h-9 text-[#C83228] mx-auto mb-4" />
+                <h1 className="font-serif text-2xl text-[#141312] font-normal mb-2">
+                  Chưa tải được đề tài của bạn
+                </h1>
+                <p className="text-sm text-[#6F6A62] mb-6">{loadError}</p>
+                <button
+                  onClick={() => {
+                    setLoadError(null);
+                    setIsFetchingProject(true);
+                    setLoadAttempt((n) => n + 1);
+                  }}
+                  className="px-6 py-2.5 rounded-xl bg-[#1F1E1D] hover:bg-[#343330] text-white text-sm font-medium transition-colors cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : !project ? (
               /* --------------------------------------------------------------- */
               /* SCENARIO 1: FIRST-TIME ONBOARDING (Create Thesis Project)       */
               /* --------------------------------------------------------------- */
@@ -516,10 +541,10 @@ export default function DashboardPage() {
                             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                             <div>
                               <h4 className="text-sm font-semibold text-emerald-950 mb-1">
-                                Nguồn tài liệu đã sẵn sàng
+                                Đã có tài liệu nguồn
                               </h4>
                               <p className="text-xs text-emerald-800 leading-relaxed">
-                                Dữ liệu vector HNSW đã được lập chỉ mục cục bộ. Bạn có thể thêm phiên bản mới bất cứ lúc nào.
+                                Bạn có thể xem trạng thái xử lý hoặc thêm phiên bản mới trong mục tài liệu bất cứ lúc nào.
                               </p>
                             </div>
                           </div>

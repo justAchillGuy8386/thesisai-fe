@@ -194,7 +194,7 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-4 text-[11px] sm:text-[11.5px] text-[#7A756D] text-center whitespace-nowrap">
-              Dữ liệu luận văn được bảo mật và phân tích mô hình cục bộ trên thiết bị của bạn.
+              Dữ liệu luận văn được phân tích trên máy chủ của dự án, không gửi tới dịch vụ AI bên thứ ba.
             </p>
           </div>
 

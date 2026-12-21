@@ -20,6 +20,28 @@ export function getApiRequestHeaders(
   return headers;
 }
 
+export const AUTH_EXPIRED_EVENT = "thesisai:auth-expired";
+
+/** Signs the user out when the server rejects the token that is still in use. */
+function reportExpiredAuth(res: Response, sentToken: string | null) {
+  if (res.status !== 401 || !sentToken) return;
+  if (localStorage.getItem("thesisai_token") !== sentToken) return;
+  window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+}
+
+/** fetch() to the backend with the user's token, for JSON and binary endpoints alike. */
+export async function apiFetch(endpoint: string, init: RequestInit = {}): Promise<Response> {
+  const headers = getApiRequestHeaders(init.headers as Record<string, string> | undefined);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${endpoint}`, { ...init, headers });
+  } catch {
+    throw new ApiError("Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.", 0);
+  }
+  reportExpiredAuth(res, headers.Authorization?.replace("Bearer ", "") ?? null);
+  return res;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -79,10 +101,6 @@ function extractApiErrorMessage(detail: unknown, fallback: string): string {
 }
 
 class ApiClient {
-  private getHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
-    return getApiRequestHeaders(extraHeaders);
-  }
-
   private async throwResponseError(res: Response, fallback: string): Promise<never> {
     const errorData = await res.json().catch(() => ({}));
     const detail = (errorData as Record<string, unknown>)?.detail;
@@ -91,9 +109,9 @@ class ApiClient {
   }
 
   async post<T>(endpoint: string, data: unknown): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const res = await apiFetch(endpoint, {
       method: "POST",
-      headers: this.getHeaders({ "Content-Type": "application/json" }),
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
 
@@ -105,10 +123,7 @@ class ApiClient {
   }
 
   async get<T>(endpoint: string): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-      method: "GET",
-      headers: this.getHeaders(),
-    });
+    const res = await apiFetch(endpoint);
 
     if (!res.ok) {
       await this.throwResponseError(res, "Đã xảy ra lỗi khi kết nối máy chủ");
@@ -118,9 +133,9 @@ class ApiClient {
   }
 
   async patch<T>(endpoint: string, data: unknown): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const res = await apiFetch(endpoint, {
       method: "PATCH",
-      headers: this.getHeaders({ "Content-Type": "application/json" }),
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
 
@@ -132,9 +147,8 @@ class ApiClient {
   }
 
   async upload<T>(endpoint: string, formData: FormData): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const res = await apiFetch(endpoint, {
       method: "POST",
-      headers: this.getHeaders(),
       body: formData,
     });
 
@@ -146,10 +160,7 @@ class ApiClient {
   }
 
   async delete<T>(endpoint: string): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-      method: "DELETE",
-      headers: this.getHeaders(),
-    });
+    const res = await apiFetch(endpoint, { method: "DELETE" });
 
     if (!res.ok) {
       await this.throwResponseError(res, "Đã xảy ra lỗi khi xóa dữ liệu");

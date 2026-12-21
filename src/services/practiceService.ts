@@ -1,4 +1,4 @@
-import { api, API_BASE_URL, getApiRequestHeaders } from "@/lib/api";
+import { api, ApiErrorDetail, apiFetch } from "@/lib/api";
 
 export interface QuestionResponse {
   id: number;
@@ -442,7 +442,41 @@ export interface ProjectProgressCurveResponse {
   points: ProgressCurvePoint[];
 }
 
+export interface QuestionGenerationJob {
+  id: number;
+  project_id: number;
+  status: "queued" | "running" | "succeeded" | "failed";
+  session_id?: number | null;
+  target_questions: number;
+  error?: ApiErrorDetail | null;
+  created_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+}
+
 export const practiceService = {
+  /**
+   * Bắt đầu sinh bộ câu hỏi chạy nền. Trả về lượt đang chạy nếu đề tài đã có.
+   */
+  async startQuestionGeneration(
+    projectId: number,
+    targetQuestions: number = 12
+  ): Promise<QuestionGenerationJob> {
+    return await api.post<QuestionGenerationJob>(
+      `/projects/${projectId}/practice/question-generation`,
+      { target_questions: targetQuestions }
+    );
+  },
+
+  /**
+   * Lượt sinh câu hỏi gần nhất của đề tài, hoặc null nếu chưa có
+   */
+  async getLatestQuestionGeneration(projectId: number): Promise<QuestionGenerationJob | null> {
+    return await api.get<QuestionGenerationJob | null>(
+      `/projects/${projectId}/practice/question-generation`
+    );
+  },
+
   /**
    * Tạo phiên luyện tập mới và tự động sinh 12 câu hỏi từ tài liệu
    */
@@ -469,13 +503,7 @@ export const practiceService = {
    * Tải ảnh slide PNG có kèm Bearer token và trả về Blob ObjectURL
    */
   async fetchSlideImageUrl(sessionId: number, slideIndex: number): Promise<string> {
-    const res = await fetch(
-      `${API_BASE_URL}/practice/sessions/${sessionId}/slides/${slideIndex}`,
-      {
-        method: "GET",
-        headers: getApiRequestHeaders(),
-      }
-    );
+    const res = await apiFetch(`/practice/sessions/${sessionId}/slides/${slideIndex}`);
     if (!res.ok) {
       throw new Error(`Không thể tải hình ảnh slide ${slideIndex}.`);
     }
@@ -512,13 +540,7 @@ export const practiceService = {
    * Tải bản ghi âm toàn buổi thuyết trình có kèm Bearer token để nghe lại
    */
   async fetchPresentationAudioUrl(sessionId: number): Promise<string> {
-    const res = await fetch(
-      `${API_BASE_URL}/practice/sessions/${sessionId}/presentation/audio`,
-      {
-        method: "GET",
-        headers: getApiRequestHeaders(),
-      }
-    );
+    const res = await apiFetch(`/practice/sessions/${sessionId}/presentation/audio`);
     if (!res.ok) {
       throw new Error("Không thể tải tệp ghi âm của buổi thuyết trình.");
     }
@@ -632,6 +654,16 @@ export const practiceService = {
   ): Promise<AnswerEvaluationResponse> {
     return await api.get<AnswerEvaluationResponse>(
       `/sessions/${sessionId}/questions/${questionId}/evaluation`
+    );
+  },
+
+  /**
+   * Xử lý lại câu trả lời bị lỗi trong nền, từ transcript hoặc bản ghi âm đã lưu
+   */
+  async retryAnswer(sessionId: number, questionId: number): Promise<AnswerSubmitResponse> {
+    return await api.post<AnswerSubmitResponse>(
+      `/sessions/${sessionId}/questions/${questionId}/answer/retry`,
+      {}
     );
   },
 
