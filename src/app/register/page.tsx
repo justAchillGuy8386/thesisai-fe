@@ -19,8 +19,6 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<"student" | "lecturer">("student");
 
-  const [inviteCode, setInviteCode] = useState("");
-
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -54,11 +52,6 @@ export default function RegisterPage() {
       return;
     }
 
-    if (role === "lecturer" && !inviteCode.trim()) {
-      setErrorMessage("Vui lòng nhập mã giảng viên do quản trị viên cung cấp.");
-      return;
-    }
-
     setIsLoading(true);
 
     try {
@@ -67,7 +60,6 @@ export default function RegisterPage() {
         email: email.trim().toLowerCase(),
         password,
         role,
-        ...(role === "lecturer" ? { invite_code: inviteCode.trim() } : {}),
       });
 
       const loginRes = await api.post<AuthResponse>("/auth/login", {
@@ -253,27 +245,6 @@ export default function RegisterPage() {
                   </button>
                 </div>
               </div>
-
-              {role === "lecturer" && (
-                <div>
-                  <label
-                    htmlFor="inviteCode"
-                    className="block text-sm font-medium text-[#4D4B46] mb-1.5"
-                  >
-                    Mã giảng viên
-                  </label>
-                  <input
-                    id="inviteCode"
-                    type="text"
-                    required
-                    autoComplete="off"
-                    value={inviteCode}
-                    onChange={(e) => setInviteCode(e.target.value)}
-                    placeholder="Do quản trị viên cung cấp"
-                    className="w-full px-4 py-3 rounded-xl border border-[#D5D0C5] bg-[#FFFFFF] text-[#1F1E1D] text-base placeholder:text-[#A09B90] focus:outline-none focus:border-[#D97757] focus:ring-2 focus:ring-[#D97757]/15 transition-all"
-                  />
-                </div>
-              )}
 
               <button
                 type="submit"
