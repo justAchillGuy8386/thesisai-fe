@@ -341,6 +341,7 @@ function PracticeRoomContent() {
     if (!currentQ || !sessionId) return;
     const ev = await practiceService.reevaluateAnswer(sessionId, currentQ.id);
     setEvaluationsMap((prev) => ({ ...prev, [currentQ.id]: ev }));
+    fetchQuestionAnswerAndEvaluation(currentQ.id, isCompleted);
     practiceService
       .getSessionProgress(sessionId)
       .then((p) => setProgress(p))

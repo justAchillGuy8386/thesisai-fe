@@ -259,10 +259,10 @@ export interface TranscriptSegment {
 }
 
 export interface SpeechMetrics {
-  speaking_rate_wpm?: number;
+  speaking_rate_wpm?: number | null;
   pace_assessment?: string;
-  hesitation_pauses_count?: number;
-  fluency_score?: number;
+  hesitation_pauses_count?: number | null;
+  fluency_score?: number | null;
   disclaimer?: string;
   [key: string]: unknown;
 }
@@ -290,8 +290,8 @@ export interface RubricCriterionScores {
   technical_accuracy?: number;
   completeness?: number;
   reasoning_defense?: number;
-  speech_pace?: number;
-  fluency?: number;
+  speech_pace?: number | null;
+  fluency?: number | null;
   [key: string]: unknown;
 }
 
@@ -323,7 +323,7 @@ export interface AnswerEvaluationResponse {
   answer_id: number;
   overall_score: number;
   content_score: number;
-  delivery_score?: number;
+  delivery_score?: number | null;
   criterion_scores: RubricCriterionScores;
   feedback: EvaluationFeedback;
   evidence: EvaluationEvidence;

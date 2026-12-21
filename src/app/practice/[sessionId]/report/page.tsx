@@ -193,6 +193,10 @@ function QuestionReportCard({
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               Đang xử lý
             </span>
+          ) : isDone ? (
+            <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium">
+              Chưa được AI chấm
+            </span>
           ) : (
             <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-[#FAF8F5] text-[#706B63] border border-[#EAE4D9] text-xs font-medium">
               Chưa trả lời
@@ -845,7 +849,7 @@ function SessionReportContent() {
                     <strong className="text-[#1F1E1D]">
                       {report.avg_delivery_score !== null && report.avg_delivery_score !== undefined
                         ? report.avg_delivery_score.toFixed(1)
-                        : "--"}
+                        : "chưa đo được"}
                     </strong>
                   </p>
                 </div>
